@@ -807,3 +807,79 @@ a.tm-home-item:hover {
 #tm-event-edit-panel > #tm-event-delete-form .tm-event-delete-button {
     margin-top: 0;
 }
+
+
+/* Add Event modal */
+
+.tm-event-modal[hidden] {
+    display: none;
+}
+
+.tm-event-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.55);
+    box-sizing: border-box;
+}
+
+.tm-event-modal-content {
+    width: 100%;
+    max-width: 440px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    margin: 0;
+    padding: 24px;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+    box-sizing: border-box;
+}
+
+.tm-event-modal-content .tm-event-field input,
+.tm-event-modal-content .tm-event-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.tm-modal-open {
+    overflow: hidden;
+}
+
+/* Edit Event popup */
+
+.tm-event-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    color: #0f172a;
+    font-size: 24px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tm-event-modal-close:hover {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+#tm-event-edit-panel {
+    margin: 0;
+    padding: 24px;
+    border-top: none;
+    width: 100%;
+    max-width: 440px;
+}
+
+#tm-event-edit-modal[hidden] {
+    display: none;
+}

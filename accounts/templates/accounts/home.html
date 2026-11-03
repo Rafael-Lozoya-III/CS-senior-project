@@ -119,12 +119,16 @@
     </div>
 
     <div id="tm-calendar-grid" class="tm-calendar-grid"></div>
+    
+    <div id="tm-event-modal" class="tm-event-modal" hidden>
+        <div class="tm-calendar-add-event tm-event-modal-content"
+            id="tm-event-form-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tm-add-event-heading">
 
-    
-    
-    <div class="tm-calendar-add-event" id="tm-event-form-panel" hidden>
         <div class="tm-event-form-header">
-            <h3>Add Event</h3>
+            <h3 id="tm-add-event-heading">Add Event</h3>
 
             <button
                 type="button"
@@ -176,9 +180,10 @@
             <button type="submit" class="tm-event-submit">
                 <i class="fa-solid fa-plus"></i>
                 Add Event
-            </button>
+            </button>        
         </form>
     </div>
+</div>
 
     <div id="tm-event-details" class="tm-event-details" hidden>
 
@@ -218,12 +223,47 @@
                     Delete Event
                 </button>
             </form>
-
         </div>
 
-        <!-- Editing form -->
-        <div id="tm-event-edit-panel" hidden>
-            <h3>Edit Event</h3>
+        <!-- Completion checkbox -->
+        <form id="tm-event-complete-form" method="post">
+            {% csrf_token %}
+
+            <label class="tm-event-complete-label">
+                <input
+                    type="checkbox"
+                    id="tm-event-complete-checkbox"
+                >
+
+                <span id="tm-event-complete-text">
+                    Mark as Complete
+                </span>
+            </label>
+        </form>
+    </div>
+    
+    
+    <!-- Edit Event popup -->
+    <div id="tm-event-edit-modal" class="tm-event-modal" hidden>
+        <div
+            id="tm-event-edit-panel"
+            class="tm-calendar-add-event tm-event-modal-content"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tm-edit-event-heading"
+        >
+            <div class="tm-event-form-header">
+                <h3 id="tm-edit-event-heading">Edit Event</h3>
+
+                <button
+                    type="button"
+                    id="tm-event-edit-close"
+                    class="tm-event-modal-close"
+                    aria-label="Close edit event"
+                >
+                    &times;
+                </button>
+            </div>
 
             <form id="tm-event-edit-form" method="post">
                 {% csrf_token %}
@@ -269,27 +309,8 @@
                 </div>
             </form>
         </div>
-
-        <!-- Completion checkbox -->
-        <form id="tm-event-complete-form" method="post">
-            {% csrf_token %}
-
-            <label class="tm-event-complete-label">
-                <input
-                    type="checkbox"
-                    id="tm-event-complete-checkbox"
-                >
-
-                <span id="tm-event-complete-text">
-                    Mark as Complete
-                </span>
-            </label>
-        </form>
-
     </div>
 
-
-    
     <div class="tm-calendar-upcoming">
         <h3>Upcoming Events</h3>
 

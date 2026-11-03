@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const nextButton = document.getElementById("tm-calendar-next");
     const todayButton = document.getElementById("tm-calendar-today");
     const eventFormPanel = document.getElementById("tm-event-form-panel");
+    const eventModal = document.getElementById("tm-event-modal");
     const discardButton = document.getElementById("tm-event-discard");
     const eventDateInput = document.getElementById("event-date");
 
@@ -44,7 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const editButton = document.getElementById("tm-event-edit-button");
-    const editPanel = document.getElementById("tm-event-edit-panel");
     const editForm = document.getElementById("tm-event-edit-form");
     const editTitle = document.getElementById("tm-edit-title");
     const editDate = document.getElementById("tm-edit-date");
@@ -52,47 +52,47 @@ document.addEventListener("DOMContentLoaded", () => {
     const editCancel = document.getElementById("tm-event-edit-cancel");
     const deleteForm = document.getElementById("tm-event-delete-form");
     const viewActions = document.getElementById("tm-event-view-actions");
-    const editActions = document.querySelector(".tm-event-edit-actions");
+    const editModal = document.getElementById("tm-event-edit-modal");
+    const editClose = document.getElementById("tm-event-edit-close");
 
     let activeEvent = null;
 
     
     if (editButton) {
-        editButton.addEventListener("click", () => {
-            if (!activeEvent || !editPanel || !editForm) return;
+    editButton.addEventListener("click", () => {
+        if (!activeEvent || !editModal || !editForm) return;
 
-            editForm.action = activeEvent.edit_url;
-            editTitle.value = activeEvent.title;
-            editDate.value = activeEvent.date;
-            editDescription.value = activeEvent.description || "";
+        editForm.action = activeEvent.edit_url;
+        editTitle.value = activeEvent.title;
+        editDate.value = activeEvent.date;
+        editDescription.value = activeEvent.description || "";
 
-            editPanel.hidden = false;
-            editButton.hidden = true;
+        editModal.hidden = false;
+        document.body.classList.add("tm-modal-open");
 
-            if (deleteForm && editActions) {
-                editActions.insertAdjacentElement("afterend", deleteForm);
-            }
+        editTitle.focus();
+    });
+}
 
-            if (viewActions) {
-                viewActions.hidden = true;
-            }
-        });
+    function closeEditModal() {
+        if (!editModal) return;
+
+        editModal.hidden = true;
+        document.body.classList.remove("tm-modal-open");
     }
 
     if (editCancel) {
-        editCancel.addEventListener("click", () => {
-            editPanel.hidden = true;
+        editCancel.addEventListener("click", closeEditModal);
+    }
 
-            if (editButton) {
-                editButton.hidden = false;
-            }
+    if (editClose) {
+        editClose.addEventListener("click", closeEditModal);
+    }
 
-            if (deleteForm && viewActions) {
-                viewActions.appendChild(deleteForm);
-            }
-
-            if (viewActions) {
-                viewActions.hidden = false;
+    if (editModal) {
+        editModal.addEventListener("click", (event) => {
+            if (event.target === editModal) {
+                closeEditModal();
             }
         });
     }
@@ -101,8 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function showEventDetails(event) {
     activeEvent = event;
 
-    if (deleteForm && viewActions) {
-        viewActions.appendChild(deleteForm);
+    if (viewActions) {
         viewActions.hidden = false;
     }
 
@@ -110,8 +109,10 @@ function showEventDetails(event) {
         deleteForm.action = event.delete_url;
     }
 
-    if (editPanel) editPanel.hidden = true;
-    if (editButton) editButton.hidden = false;
+    if (editModal) {
+        editModal.hidden = true;
+        document.body.classList.remove("tm-modal-open");
+    }
     if (!detailsPanel) return;
 
     detailsTitle.textContent = event.title;
@@ -136,9 +137,10 @@ function showEventDetails(event) {
             : "Mark as Complete";
     }
 
-    if (eventFormPanel) {
-        eventFormPanel.hidden = true;
-    }
+    if (eventModal) {
+    eventModal.hidden = true;
+    document.body.classList.remove("tm-modal-open");
+}
 
     detailsPanel.hidden = false;
 
@@ -149,21 +151,45 @@ function showEventDetails(event) {
     }
 
     
+    
+function closeEventModal() {
+    if (!eventModal) return;
+
+    const form = eventFormPanel?.querySelector("form");
+
+    if (form) {
+        form.reset();
+    }
+
+    eventModal.hidden = true;
+    document.body.classList.remove("tm-modal-open");
+
+    selectedDate = null;
+    renderCalendar();
+}
+
     if (discardButton) {
-        discardButton.addEventListener("click", () => {
-            if (!eventFormPanel) return;
+        discardButton.addEventListener("click", closeEventModal);
+    }
 
-            const form = eventFormPanel.querySelector("form");
-
-            if (form) {
-                form.reset();
+    if (eventModal) {
+        eventModal.addEventListener("click", (event) => {
+            if (event.target === eventModal) {
+                closeEventModal();
             }
-
-            eventFormPanel.hidden = true;
-            selectedDate = null;
-            renderCalendar();
         });
     }
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+
+        if (editModal && !editModal.hidden) {
+            closeEditModal();
+        } else if (eventModal && !eventModal.hidden) {
+            closeEventModal();
+        }
+    });
+
 
 
     
@@ -201,28 +227,33 @@ function showEventDetails(event) {
     function selectDate(dateString) {
         selectedDate = dateString;
 
-        // Close the form when switching dates.
-        if (eventFormPanel) {
-            eventFormPanel.hidden = true;
-        }
+    // Close the form when switching dates.
+    if (eventModal) {
+        eventModal.hidden = true;
+        document.body.classList.remove("tm-modal-open");
+    }
 
         renderCalendar();
     }
 
-    function openEventForm(dateString) {
-        if (!eventFormPanel || !eventDateInput) return;
+    
+function openEventForm(dateString) {
+    if (!eventModal || !eventFormPanel || !eventDateInput) return;
 
-        // Do not allow creating events in the past.
-        if (dateString < minimumDate) return;
+    if (dateString < minimumDate) return;
 
-        eventDateInput.value = dateString;
-        eventFormPanel.hidden = false;
+    eventDateInput.value = dateString;
 
-        eventFormPanel.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest"
-        });
+    if (detailsPanel) {
+        detailsPanel.hidden = true;
     }
+
+    eventModal.hidden = false;
+    document.body.classList.add("tm-modal-open");
+
+    document.getElementById("event-title")?.focus();
+}
+
 
     function renderCalendar() {
         const firstDay = new Date(currentYear, currentMonth, 1);
@@ -327,7 +358,10 @@ function showEventDetails(event) {
         }
 
         selectedDate = null;
-        if (eventFormPanel) eventFormPanel.hidden = true;
+        if (eventModal) {
+            eventModal.hidden = true;
+            document.body.classList.remove("tm-modal-open");
+        }
 
         renderCalendar();
     });
@@ -341,7 +375,10 @@ function showEventDetails(event) {
         }
 
         selectedDate = null;
-        if (eventFormPanel) eventFormPanel.hidden = true;
+        if (eventModal) {
+            eventModal.hidden = true;
+            document.body.classList.remove("tm-modal-open");
+        }
 
         renderCalendar();
     });
@@ -351,7 +388,10 @@ function showEventDetails(event) {
         currentMonth = today.getMonth();
         selectedDate = null;
 
-        if (eventFormPanel) eventFormPanel.hidden = true;
+        if (eventModal) {
+            eventModal.hidden = true;
+            document.body.classList.remove("tm-modal-open");
+        }
 
         renderCalendar();
     });
