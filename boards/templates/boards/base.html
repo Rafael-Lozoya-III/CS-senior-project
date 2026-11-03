@@ -1,184 +1,113 @@
 
+{% extends "base.html" %}
 {% load static %}
 
-<!DOCTYPE html>
-<html lang="en">
+{% block title %}My Classes - Team Match{% endblock %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block extra_head %}
+<style>
+    .board-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0 1rem 3rem;
+        color: #222;
+    }
 
-    <title>{% block title %}My Classes - Team Match{% endblock %}</title>
+    .board-container .card {
+        border: 1px solid #e1e4e8;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        background: #fff;
+    }
 
-    <link rel="stylesheet" href="{% static 'accounts/style.css' %}">
+    .board-container .card h3 {
+        margin-top: 0;
+    }
 
-    <style>
-        .board-container {
-            max-width: 900px;
-            margin: 2rem auto;
-            padding: 0 1rem 3rem;
-            color: #222;
-        }
+    .board-container .meta {
+        color: #666;
+        font-size: 0.85rem;
+    }
 
-        .board-container .card {
-            border: 1px solid #e1e4e8;
-            border-radius: 8px;
-            padding: 1rem;
-            margin-bottom: 1rem;
-            background: #fff;
-        }
+    .board-container .thread-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #eee;
+    }
 
-        .board-container .card h3 {
-            margin-top: 0;
-        }
+    .board-container .btn {
+        background: #0366d6;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        display: inline-block;
+    }
 
-        .board-container .meta {
-            color: #666;
-            font-size: 0.85rem;
-        }
+    .board-container .btn-secondary {
+        background: #6c757d;
+    }
 
-        .board-container .thread-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: 0.75rem 0;
-            border-bottom: 1px solid #eee;
-        }
+    .board-container .post {
+        border-left: 3px solid #0366d6;
+        padding-left: 1rem;
+        margin: 1rem 0;
+    }
 
-        .board-container .btn {
-            background: #0366d6;
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            border: none;
-            cursor: pointer;
-            display: inline-block;
-        }
+    .board-container .reply {
+        margin-left: 2rem;
+        border-left: 3px solid #ccc;
+    }
 
-        .board-container .btn-secondary {
-            background: #6c757d;
-        }
+    .board-container .form-control {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-family: inherit;
+        box-sizing: border-box;
+    }
 
-        .board-container .post {
-            border-left: 3px solid #0366d6;
-            padding-left: 1rem;
-            margin: 1rem 0;
-        }
+    .board-container .badge {
+        background: #e1e4e8;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 0.75rem;
+    }
 
-        .board-container .reply {
-            margin-left: 2rem;
-            border-left: 3px solid #ccc;
-        }
+    .board-back-link {
+        display: inline-block;
+        margin-bottom: 1.5rem;
+        text-decoration: none;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
 
-        .board-container .form-control {
-            width: 100%;
-            padding: 0.5rem;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-family: inherit;
-            box-sizing: border-box;
-        }
 
-        .board-container .badge {
-            background: #e1e4e8;
-            border-radius: 12px;
-            padding: 2px 8px;
-            font-size: 0.75rem;
-        }
 
-        .board-back-link {
-            display: inline-block;
-            margin-bottom: 1.5rem;
-            text-decoration: none;
-            font-weight: 600;
-        }
-    </style>
-</head>
+{% block content_wrapper %}
+<div class="board-container">
 
-<body>
-
-    <nav class="navbar">
-        <div class="nav-container {% if not request.user.is_authenticated %}logged-out-nav{% endif %}">
-
-            {% if request.user.is_authenticated %}
-                <a href="{% url 'home' %}" class="logo-link">
-                    Team Match
-                </a>
-
-                <div class="nav-links">
-                    {% if request.user.teacherprofile %}
-                        <a href="{% url 'professor_classes' %}"
-                           class="{% if request.resolver_match.url_name == 'professor_classes' or request.resolver_match.url_name == 'class_detail' or request.resolver_match.url_name == 'team_detail' %}active{% endif %}">
-                            My Classes
-                        </a>
-                    {% else %}
-                        <a href="{% url 'discover' %}"
-                           class="{% if request.resolver_match.url_name == 'discover' %}active{% endif %}">
-                            Discover
-                        </a>
-
-                        <a href="{% url 'board_list' %}"
-                           class="{% if request.resolver_match.url_name == 'board_list' or request.resolver_match.url_name == 'class_detail' or request.resolver_match.url_name == 'team_detail' %}active{% endif %}">
-                            My Classes
-                        </a>
-
-                        <a href="{% url 'my_teams' %}"
-                           class="{% if request.resolver_match.url_name == 'my_teams' %}active{% endif %}">
-                            My Teams
-                        </a>
-
-                        <a href="{% url 'profile' %}"
-                           class="{% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'edit_profile' %}active{% endif %}">
-                            Profile
-                        </a>
-                    {% endif %}
-
-                    <form method="post" action="{% url 'logout' %}" class="logout-form">
-                        {% csrf_token %}
-                        <button type="submit" class="logout-button">
-                            Logout
-                        </button>
-                    </form>
-                </div>
-
-            {% else %}
-                <a href="{% url 'login' %}" class="logo-link auth-logo">
-                    Team Match
+    {% if request.user.is_authenticated %}
+        {% block professor_back_link %}
+            {% if request.user.teacherprofile %}
+                <a href="{% url 'professor_classes' %}"
+                   class="board-back-link">
+                    &larr; Back to My Classes
                 </a>
             {% endif %}
-
-        </div>
-    </nav>
-
-    {% if messages %}
-        <div class="site-messages">
-            {% for message in messages %}
-                <div class="site-message {{ message.tags }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
+        {% endblock %}
     {% endif %}
 
-    <main class="page-container">
-        <div class="board-container">
+    {% block content %}{% endblock %}
 
-            {% if request.user.is_authenticated %}
-                {% block professor_back_link %}
-                    {% if request.user.teacherprofile %}
-                        <a href="{% url 'professor_classes' %}"
-                           class="board-back-link">
-                            ← Back to My Classes
-                        </a>
-                    {% endif %}
-                {% endblock %}
-            {% endif %}
+</div>
+{% endblock %}
 
-            {% block content %}{% endblock %}
 
-        </div>
-    </main>
-
-</body>
-</html>

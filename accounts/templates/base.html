@@ -3,12 +3,14 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>{% block title %}Team Match{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <link rel="stylesheet" href="{% static 'accounts/style.css' %}">
 
@@ -17,78 +19,104 @@
 
 <body>
 
-    <nav class="navbar">
-        <div class="nav-container {% if not request.user.is_authenticated %}logged-out-nav{% endif %}">
+{% if request.user.is_authenticated %}
 
-            {% if request.user.is_authenticated %}
-                <a href="{% url 'home' %}" class="logo-link">
-                    Team Match
+<header class="tm-topbar">
+    <div class="tm-topbar-inner">
+
+        <a href="{% url 'home' %}" class="tm-topbar-brand">
+            <span class="tm-brand-icon">
+                <i class="fa-solid fa-users"></i>
+            </span>
+            <span>Team Match</span>
+        </a>
+
+        <nav class="tm-top-nav" aria-label="Main navigation">
+
+            <a href="{% url 'home' %}"
+               class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                <i class="fa-solid fa-house"></i>
+                Home
+            </a>
+
+            {% if request.user.teacherprofile %}
+
+                <a href="{% url 'professor_classes' %}"
+                   class="{% if request.resolver_match.url_name == 'professor_classes' or request.resolver_match.url_name == 'class_detail' %}active{% endif %}">
+                    <i class="fa-solid fa-book-open"></i>
+                    My Classes
                 </a>
-
-                <div class="nav-links">
-                    {% if request.user.teacherprofile %}
-                        <a href="{% url 'professor_classes' %}"
-                           class="{% if request.resolver_match.url_name == 'professor_classes' %}active{% endif %}">
-                            My Classes
-                        </a>
-                    {% else %}
-                        <a href="{% url 'discover' %}"
-                           class="{% if request.resolver_match.url_name == 'discover' %}active{% endif %}">
-                            Discover
-                        </a>
-
-                        <a href="{% url 'board_list' %}"
-                           class="{% if request.resolver_match.url_name == 'board_list' or request.resolver_match.url_name == 'class_detail' or request.resolver_match.url_name == 'team_detail' %}active{% endif %}">
-                            My Classes
-                        </a>
-
-                        <a href="{% url 'my_teams' %}"
-                           class="{% if request.resolver_match.url_name == 'my_teams' %}active{% endif %}">
-                            My Teams
-                        </a>
-
-                        <a href="{% url 'profile' %}"
-                           class="{% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'edit_profile' %}active{% endif %}">
-                            Profile
-                        </a>
-                    {% endif %}
-
-                    <form method="post" action="{% url 'logout' %}" class="logout-form">
-                        {% csrf_token %}
-                        <button type="submit" class="logout-button">
-                            Logout
-                        </button>
-                    </form>
-                </div>
 
             {% else %}
-                <a href="{% url 'login' %}" class="logo-link auth-logo">
-                    <span class="auth-logo-icon">✦</span>
-                    Team Match
+
+                <a href="{% url 'discover' %}"
+                   class="{% if request.resolver_match.url_name == 'discover' or request.resolver_match.url_name == 'project_detail' %}active{% endif %}">
+                    <i class="fa-solid fa-compass"></i>
+                    Discover
                 </a>
+
+                <a href="{% url 'board_list' %}"
+                   class="{% if request.resolver_match.url_name == 'board_list' or request.resolver_match.url_name == 'class_detail' or request.resolver_match.url_name == 'thread_detail' %}active{% endif %}">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    My Classes
+                </a>
+
+                <a href="{% url 'my_teams' %}"
+                   class="{% if request.resolver_match.url_name == 'my_teams' or request.resolver_match.url_name == 'team_detail' %}active{% endif %}">
+                    <i class="fa-solid fa-user-group"></i>
+                    My Teams
+                </a>
+
+                <a href="{% url 'profile' %}"
+                   class="{% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'edit_profile' %}active{% endif %}">
+                    <i class="fa-solid fa-user"></i>
+                    Profile
+                </a>
+
             {% endif %}
 
-        </div>
-    </nav>
+        </nav>
 
-    {% if messages %}
-        <div class="site-messages">
-            {% for message in messages %}
-                <div class="site-message {{ message.tags }}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
+        <form method="post" action="{% url 'logout' %}" class="tm-topbar-logout">
+            {% csrf_token %}
+            <button type="submit">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Logout
+            </button>
+        </form>
 
-    <main class="page-container {% block main_class %}{% endblock %}">
-        {% block content %}
-        {% endblock %}
-    </main>
+    </div>
+</header>
 
-    {% block scripts %}
+{% else %}
+
+<nav class="navbar">
+    <div class="nav-container logged-out-nav">
+        <a href="{% url 'login' %}" class="logo-link auth-logo">
+            Team Match
+        </a>
+    </div>
+</nav>
+
+{% endif %}
+
+{% if messages %}
+    <div class="site-messages">
+        {% for message in messages %}
+            <div class="site-message {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<main class="page-container {% block main_class %}{% endblock %}">
+    {% block content_wrapper %}
+        {% block content %}{% endblock %}
     {% endblock %}
+</main>
+
+{% block scripts %}{% endblock %}
 
 </body>
-
 </html>
