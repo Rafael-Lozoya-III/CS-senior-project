@@ -3,8 +3,10 @@ from boards.models import Class
 from django.utils.text import slugify
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 
-from .models import StudentProfile, Skill, Interest, Project
+from .models import StudentProfile, Skill, Interest, Project, CalendarEvent
 
 
 
@@ -208,3 +210,41 @@ class ProjectForm(forms.ModelForm):
             "min": 2,
             "max": 10,
 })
+
+
+class CalendarEventForm(forms.ModelForm):
+    class Meta:
+        model = CalendarEvent
+        fields = ["title", "date", "description"]
+
+        labels = {
+            "title": "Event Title",
+            "date": "Date",
+            "description": "Description (Optional)",
+        }
+
+        widgets = {
+            "title": forms.TextInput(
+                attrs={"placeholder": "e.g. Project meeting"}
+            ),
+            "date": forms.DateInput(
+                attrs={"type": "date"}
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "placeholder": "Add any important details..."
+                }
+            ),
+        }
+        
+    def clean_date(self):
+        event_date = self.cleaned_data["date"]
+
+        if event_date < timezone.localdate():
+            raise ValidationError(
+                "Events cannot be scheduled in the past."
+            )
+
+        return event_date
+

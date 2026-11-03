@@ -1,0 +1,365 @@
+
+{% extends "base.html" %}
+
+{% block title %}Home - Team Match{% endblock %}
+
+{% block content %}
+
+<div class="tm-home">
+
+    <div class="tm-home-heading">
+        <span class="tm-home-eyebrow">YOUR DASHBOARD</span>
+        <h1>Welcome back, {{ request.user.first_name|default:request.user.username }}!</h1>
+        <p>Here's what's happening with your classes and projects.</p>
+    </div>
+
+    <div class="tm-home-stats">
+        <div class="tm-home-stat">
+            <i class="fa-solid fa-graduation-cap"></i>
+            <strong>{{ class_count }}</strong>
+            <span>My Classes</span>
+        </div>
+
+        <div class="tm-home-stat">
+            <i class="fa-solid fa-folder-open"></i>
+            <strong>{{ project_count }}</strong>
+            <span>My Projects</span>
+        </div>
+
+        <div class="tm-home-stat">
+            <i class="fa-solid fa-users"></i>
+            <strong>{{ team_count }}</strong>
+            <span>Classroom Teams</span>
+        </div>
+    </div>
+
+    <div class="tm-home-grid">
+
+        <section class="tm-home-panel">
+            <div class="tm-home-panel-header">
+                <h2>My Projects</h2>
+                <a href="{% url 'my_teams' %}">View All</a>
+            </div>
+
+            {% for project in created_projects %}
+                <a class="tm-home-item"
+                   href="{% url 'project_detail' project.id %}">
+                    <strong>{{ project.title }}</strong>
+                    <span>Created by you</span>
+                </a>
+            {% endfor %}
+
+            {% for project in joined_projects %}
+                <a class="tm-home-item"
+                   href="{% url 'project_detail' project.id %}">
+                    <strong>{{ project.title }}</strong>
+                    <span>Joined project</span>
+                </a>
+            {% endfor %}
+
+            {% if not created_projects and not joined_projects %}
+                <p class="tm-home-empty">You haven't joined any projects yet.</p>
+                <a href="{% url 'discover' %}">Explore projects</a>
+            {% endif %}
+        </section>
+
+        <section class="tm-home-panel">
+            <div class="tm-home-panel-header">
+                <h2>My Classes</h2>
+                <a href="{% url 'board_list' %}">View All</a>
+            </div>
+
+            {% for class_group in enrolled_classes %}
+                <div class="tm-home-item">
+                    <strong>{{ class_group.name }}</strong>
+                    <span>{{ class_group.description|truncatechars:90 }}</span>
+                </div>
+            {% empty %}
+                <p class="tm-home-empty">You haven't joined any classes yet.</p>
+            {% endfor %}
+        </section>
+
+    </div>
+
+    
+<section class="tm-home-panel tm-home-calendar">
+    <div class="tm-home-panel-header">
+        <div>
+            <h2>My Calendar</h2>
+            <p class="tm-calendar-subtitle">
+                Keep track of your important dates and upcoming events.
+            </p>
+        </div>
+        <i class="fa-regular fa-calendar-days"></i>
+    </div>
+
+    <div class="tm-calendar-header">
+        <h3 id="tm-calendar-month"></h3>
+
+        <div class="tm-calendar-controls">
+            <button type="button" id="tm-calendar-prev"
+                    aria-label="Previous month">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <button type="button" id="tm-calendar-today">
+                Today
+            </button>
+
+            <button type="button" id="tm-calendar-next"
+                    aria-label="Next month">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="tm-calendar-weekdays">
+        <span>Sun</span><span>Mon</span><span>Tue</span>
+        <span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+
+    <div id="tm-calendar-grid" class="tm-calendar-grid"></div>
+
+    
+    
+    <div class="tm-calendar-add-event" id="tm-event-form-panel" hidden>
+        <div class="tm-event-form-header">
+            <h3>Add Event</h3>
+
+            <button
+                type="button"
+                id="tm-event-discard"
+                class="tm-event-discard-button"
+                title="Discard event"
+                aria-label="Discard event"
+            >
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </div>
+
+
+        <form method="post" action="{% url 'create_calendar_event' %}">
+            {% csrf_token %}
+
+            <div class="tm-event-field">
+                <label for="event-title">Event Title</label>
+                <input
+                    type="text"
+                    id="event-title"
+                    name="title"
+                    placeholder="e.g. Senior Project Meeting"
+                    maxlength="200"
+                    required
+                >
+            </div>
+
+            <div class="tm-event-field">
+                <label for="event-date">Date</label>
+                <input
+                    type="date"
+                    id="event-date"
+                    name="date"
+                    required
+                >
+            </div>
+
+            <div class="tm-event-field">
+                <label for="event-description">Description (Optional)</label>
+                <textarea
+                    id="event-description"
+                    name="description"
+                    rows="3"
+                    placeholder="Add any important details..."
+                ></textarea>
+            </div>
+
+            <button type="submit" class="tm-event-submit">
+                <i class="fa-solid fa-plus"></i>
+                Add Event
+            </button>
+        </form>
+    </div>
+
+    <div id="tm-event-details" class="tm-event-details" hidden>
+
+        <div class="tm-event-details-header">
+            <h3>Event Details</h3>
+
+            <button
+                type="button"
+                id="tm-event-details-close"
+                aria-label="Close event details"
+            >
+                &times;
+            </button>
+        </div>
+
+        <h4 id="tm-event-details-title"></h4>
+        <p id="tm-event-details-date"></p>
+        <p id="tm-event-details-description"></p>
+
+        <!-- Buttons shown when viewing an event -->
+        <div class="tm-event-view-actions" id="tm-event-view-actions">
+
+            <button
+                type="button"
+                id="tm-event-edit-button"
+                class="tm-event-edit-button"
+            >
+                <i class="fa-solid fa-pen"></i>
+                Edit Event
+            </button>
+
+            <form id="tm-event-delete-form" method="post">
+                {% csrf_token %}
+
+                <button type="submit" class="tm-event-delete-button">
+                    <i class="fa-solid fa-trash"></i>
+                    Delete Event
+                </button>
+            </form>
+
+        </div>
+
+        <!-- Editing form -->
+        <div id="tm-event-edit-panel" hidden>
+            <h3>Edit Event</h3>
+
+            <form id="tm-event-edit-form" method="post">
+                {% csrf_token %}
+
+                <div class="tm-event-field">
+                    <label for="tm-edit-title">Event Title</label>
+                    <input
+                        type="text"
+                        id="tm-edit-title"
+                        name="title"
+                        maxlength="200"
+                        required
+                    >
+                </div>
+
+                <div class="tm-event-field">
+                    <label for="tm-edit-date">Date</label>
+                    <input
+                        type="date"
+                        id="tm-edit-date"
+                        name="date"
+                        required
+                    >
+                </div>
+
+                <div class="tm-event-field">
+                    <label for="tm-edit-description">Description</label>
+                    <textarea
+                        id="tm-edit-description"
+                        name="description"
+                        rows="3"
+                    ></textarea>
+                </div>
+
+                <div class="tm-event-edit-actions">
+                    <button type="submit" class="tm-event-submit">
+                        Save Changes
+                    </button>
+
+                    <button type="button" id="tm-event-edit-cancel">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Completion checkbox -->
+        <form id="tm-event-complete-form" method="post">
+            {% csrf_token %}
+
+            <label class="tm-event-complete-label">
+                <input
+                    type="checkbox"
+                    id="tm-event-complete-checkbox"
+                >
+
+                <span id="tm-event-complete-text">
+                    Mark as Complete
+                </span>
+            </label>
+        </form>
+
+    </div>
+
+
+    
+    <div class="tm-calendar-upcoming">
+        <h3>Upcoming Events</h3>
+
+        {% for event in upcoming_events %}
+            <div class="tm-upcoming-event">
+                <strong>{{ event.title }}</strong>
+                <span>{{ event.date|date:"M j, Y" }}</span>
+
+                {% if event.description %}
+                    <p>{{ event.description }}</p>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="tm-home-empty">
+                No upcoming events yet. Select a date to add one!
+            </p>
+        {% endfor %}
+    </div>
+
+    
+    <details class="tm-calendar-completed" open>
+        <summary class="tm-completed-header">
+            <span>
+                <i class="fa-solid fa-circle-check"></i>
+                Completed Events
+            </span>
+
+            <i class="fa-solid fa-chevron-down tm-completed-chevron"></i>
+        </summary>
+
+        {% for event in completed_events %}
+            <div class="tm-completed-event">
+                <div class="tm-completed-icon">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+
+                <div class="tm-completed-info">
+                    <strong>{{ event.title }}</strong>
+
+                    <span>
+                        Scheduled: {{ event.date|date:"M j, Y" }}
+                    </span>
+
+                    {% if event.completed_at %}
+                        <span>
+                            Completed: {{ event.completed_at|date:"M j, Y" }}
+                        </span>
+                    {% endif %}
+
+                    {% if event.description %}
+                        <p>{{ event.description }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% empty %}
+            <p class="tm-home-empty">
+                No completed events yet. Your finished work will appear here!
+            </p>
+        {% endfor %}
+    </details>
+
+
+</section>
+
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {% load static %}
+    <script src="{% static 'accounts/calendar.js' %}" defer></script>
+    {{ calendar_events_data|json_script:"tm-calendar-events" }}
+{% endblock %}

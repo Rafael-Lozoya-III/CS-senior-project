@@ -13,6 +13,30 @@ urlpatterns = [
     ),
 
     path(
+        "calendar/events/create/",
+        views.create_calendar_event,
+        name="create_calendar_event",
+    ),
+
+    path(
+        "calendar/events/<str:event_id>/delete/",
+        views.delete_calendar_event,
+        name="delete_calendar_event",
+    ),
+
+    path(
+        "calendar/events/<str:event_id>/toggle/",
+        views.toggle_calendar_event,
+        name="toggle_calendar_event",
+    ),
+
+    path(
+        "calendar/events/<str:event_id>/edit/",
+        views.edit_calendar_event,
+        name="edit_calendar_event",
+    ),
+
+    path(
         "accounts/login/",
         LoginView.as_view(
             template_name="accounts/login.html",

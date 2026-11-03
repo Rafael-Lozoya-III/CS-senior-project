@@ -5,17 +5,25 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
+from django.utils import timezone
 
-from boards.models import Class
+from boards.models import Class, Team
 
 from .forms import (
     StudentProfileForm,
     StudentSignUpForm,
     ClassForm,
     ProjectForm,
+    CalendarEventForm,
 )
-from .models import StudentProfile, Project, ProjectApplication
+from .models import (
+    StudentProfile,
+    Project,
+    ProjectApplication,
+    CalendarEvent,
+)
 
 
 @login_required
@@ -185,12 +193,101 @@ def professor_classes(request):
     )
 
 
+
 @login_required
 def home(request):
     if hasattr(request.user, "teacherprofile"):
         return redirect("professor_classes")
 
-    return redirect("discover")
+    if not StudentProfile.objects.filter(user=request.user).exists():
+        raise PermissionDenied
+
+    enrolled_classes = list(
+        Class.objects.filter(
+            members=request.user
+        ).order_by("name")
+    )
+
+    created_projects = list(
+        Project.objects.filter(
+            creator=request.user
+        ).order_by("-created_at")
+    )
+
+    joined_projects = list(
+        Project.objects.filter(
+            applications__applicant=request.user,
+            applications__status="accepted",
+        ).distinct().order_by("-created_at")
+    )
+
+    classroom_teams = list(
+        Team.objects.filter(
+            members=request.user
+        ).order_by("name")
+    )
+
+    calendar_events = list(
+    CalendarEvent.objects.filter(
+        user=request.user
+    ).order_by("date", "title")
+    )
+
+    today = timezone.localdate()
+
+    upcoming_events = [
+        event for event in calendar_events
+        if event.date >= today and not event.is_completed
+    ]
+
+    completed_events = sorted(
+        [
+            event for event in calendar_events
+            if event.is_completed
+        ],
+        key=lambda event: event.completed_at or timezone.now(),
+        reverse=True,
+    )
+
+    calendar_events_data = [
+    {
+        "id": str(event.pk),
+        "title": event.title,
+        "date": event.date.isoformat(),
+        "description": event.description,
+        "toggle_url":  reverse(
+            "toggle_calendar_event",
+            args=[str(event.pk)],
+        ),
+        "edit_url": reverse(
+            "edit_calendar_event",
+            args=[str(event.pk)],
+        ),
+        "delete_url": reverse(
+            "delete_calendar_event",
+            args=[str(event.pk)],
+        ),
+        "is_completed": event.is_completed,
+            }
+            for event in calendar_events
+            ]
+
+    context = {
+        "enrolled_classes": enrolled_classes,
+        "created_projects": created_projects,
+        "joined_projects": joined_projects,
+        "classroom_teams": classroom_teams,
+        "class_count": len(enrolled_classes),
+        "project_count": len(created_projects) + len(joined_projects),
+        "team_count": len(classroom_teams),
+        "calendar_events": calendar_events,
+        "completed_events": completed_events,
+        "upcoming_events": upcoming_events[:5],
+        "calendar_events_data": calendar_events_data,
+    }
+
+    return render(request, "accounts/home.html", context)
+
 
 
 @login_required
@@ -369,3 +466,94 @@ def review_project_application(request, application_id):
             )
 
     return redirect("project_detail", project_id=project.id)
+
+
+@login_required
+@require_POST
+def create_calendar_event(request):
+    if not StudentProfile.objects.filter(user=request.user).exists():
+        raise PermissionDenied
+
+    form = CalendarEventForm(request.POST)
+
+    if form.is_valid():
+        event = form.save(commit=False)
+        event.user = request.user
+        event.save()
+
+        messages.success(request, "Event added to your calendar!")
+    else:
+        messages.error(
+            request,
+            "Could not add event. Please check the title and date.",
+        )
+
+    return redirect("home")
+
+
+@login_required
+@require_POST
+def toggle_calendar_event(request, event_id):
+    if not StudentProfile.objects.filter(user=request.user).exists():
+        raise PermissionDenied
+
+    event = get_object_or_404(
+        CalendarEvent,
+        pk=event_id,
+        user=request.user,
+    )
+
+    event.is_completed = not event.is_completed
+
+    if event.is_completed:
+        event.completed_at = timezone.now()
+    else:
+        event.completed_at = None
+
+    event.save(update_fields=["is_completed", "completed_at"])
+
+    return redirect("home")
+
+
+@login_required
+@require_POST
+def edit_calendar_event(request, event_id):
+    if not StudentProfile.objects.filter(user=request.user).exists():
+        raise PermissionDenied
+
+    event = get_object_or_404(
+        CalendarEvent,
+        pk=event_id,
+        user=request.user,
+    )
+
+    form = CalendarEventForm(request.POST, instance=event)
+
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Event updated successfully!")
+    else:
+        messages.error(
+            request,
+            "Could not update event. Please check the information.",
+        )
+
+    return redirect("home")
+
+@login_required
+@require_POST
+def delete_calendar_event(request, event_id):
+    if not StudentProfile.objects.filter(user=request.user).exists():
+        raise PermissionDenied
+
+    event = get_object_or_404(
+        CalendarEvent,
+        pk=event_id,
+        user=request.user,
+    )
+
+    event.delete()
+
+    messages.success(request, "Event deleted successfully!")
+
+    return redirect("home")
