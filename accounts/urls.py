@@ -82,6 +82,12 @@ urlpatterns = [
     ),
 
     path(
+        "professor/classes/<str:class_id>/roster/",
+        views.manage_class_roster,
+        name="manage_class_roster",
+    ),
+
+    path(
         "discover/",
         views.discover,
         name="discover",

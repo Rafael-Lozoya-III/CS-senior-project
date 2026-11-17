@@ -1,0 +1,209 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="professor-dashboard">
+
+    <div class="professor-header">
+        <div>
+            <h1>
+                <i class="fa-solid fa-clipboard-list"
+                style="color: #2563eb; margin-right: 8px;"></i>
+                Manage Roster
+            </h1>
+
+            <p>
+                {{ class_group.name }} · Manage student enrollment and approvals
+            </p>
+        </div>
+
+        <a href="{% url 'professor_classes' %}"
+           class="create-class-button">
+            Back to Classes
+        </a>
+    </div>
+
+    
+    
+    <!-- Upload Student Roster -->
+    <div class="professor-class-card roster-action-card">
+
+        <div class="roster-action-heading">
+            <span class="roster-action-icon">
+                <i class="fa-solid fa-file-arrow-up"></i>
+            </span>
+
+            <div>
+                <h2>Upload Student Roster</h2>
+                <p>
+                    Upload a CSV file containing approved UTRGV student emails.
+                    The file must include an email column.
+                </p>
+            </div>
+        </div>
+
+        <form method="POST"
+            enctype="multipart/form-data"
+            class="roster-action-form">
+            {% csrf_token %}
+
+            <input
+                type="file"
+                name="roster_file"
+                accept=".csv"
+                required
+                class="roster-file-input"
+            >
+
+            <button type="submit" class="create-class-button">
+                <i class="fa-solid fa-upload"></i>
+                Upload Roster
+            </button>
+        </form>
+
+    </div>
+
+    
+    
+    <!-- Add Individual Student -->
+    <div class="professor-class-card roster-action-card">
+
+        <div class="roster-action-heading">
+            <span class="roster-action-icon">
+                <i class="fa-solid fa-user-plus"></i>
+            </span>
+
+            <div>
+                <h2>Add Individual Student</h2>
+                <p>
+                    Approve a student who joined late or wasn't included
+                    in the original roster.
+                </p>
+            </div>
+        </div>
+
+        <form method="POST" class="roster-action-form">
+            {% csrf_token %}
+
+            <input type="hidden"
+                name="action"
+                value="add_student">
+
+            <input
+                type="email"
+                name="student_email"
+                placeholder="student@utrgv.edu"
+                required
+                class="roster-email-input"
+            >
+
+            <button type="submit" class="create-class-button">
+                <i class="fa-solid fa-plus"></i>
+                Add Student
+            </button>
+        </form>
+
+    </div>
+
+
+    
+    <!-- Enrolled Students -->
+    <details class="roster-dropdown">
+        <summary class="roster-dropdown-header">
+            <span class="roster-dropdown-title">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>
+                    <strong>Enrolled Students</strong>
+                    <small>Students who have joined this class</small>
+                </span>
+            </span>
+
+            <span class="roster-dropdown-right">
+                <span class="roster-count-badge">
+                    {{ enrolled_students|length }} Enrolled
+                </span>
+                <span class="roster-dropdown-arrow">⌄</span>
+            </span>
+        </summary>
+
+        <div class="roster-dropdown-content">
+            <div class="roster-scroll-list">
+                {% for student in enrolled_students %}
+                    <div class="roster-student-row">
+                        <span class="roster-student-avatar">
+                            {{ student.username|first|upper }}
+                        </span>
+
+                        <span class="roster-student-details">
+                            <strong>{{ student.get_full_name|default:student.username }}</strong>
+                            <small>{{ student.email }}</small>
+                        </span>
+                    </div>
+                {% empty %}
+                    <p class="roster-empty">
+                        No students are currently enrolled.
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+    </details>
+
+    
+    <!-- Approved Students -->
+    <details class="roster-dropdown">
+        <summary class="roster-dropdown-header">
+            <span class="roster-dropdown-title">
+                <i class="fa-solid fa-clipboard-check"></i>
+                <span>
+                    <strong>Approved Students</strong>
+                    <small>Emails approved to join using the class code</small>
+                </span>
+            </span>
+
+            <span class="roster-dropdown-right">
+                <span class="roster-count-badge">
+                    {{ roster|length }} Approved
+                </span>
+                <span class="roster-dropdown-arrow">⌄</span>
+            </span>
+        </summary>
+
+        <div class="roster-dropdown-content">
+            <div class="roster-scroll-list">
+                {% for entry in roster %}
+                    <div class="roster-student-row">
+                        <span class="roster-student-avatar">
+                            <i class="fa-solid fa-envelope"></i>
+                        </span>
+
+                        <span class="roster-student-details">
+                            <strong>{{ entry.email }}</strong>
+                        </span>
+
+                        <form method="POST"
+                            onsubmit="return confirm('Remove this student from the approved roster? If they are enrolled, they will also be removed from the class.');">
+                            {% csrf_token %}
+
+                            <input type="hidden" name="action" value="remove_student">
+                            <input type="hidden" name="entry_id" value="{{ entry.pk }}">
+
+                            <button type="submit" class="roster-remove-button">
+                                <i class="fa-solid fa-trash"></i>
+                                Remove
+                            </button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p class="roster-empty">
+                        No approved students yet. Upload a roster or add students above.
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+    </details>
+
+
+</div>
+
+{% endblock %}

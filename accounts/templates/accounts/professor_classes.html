@@ -37,6 +37,13 @@
                         {{ class.members.count }} students enrolled
                     </span>
 
+                    <div style="margin-top: 12px;">
+                        <a href="{% url 'manage_class_roster' class.id %}"
+                        class="create-class-button">
+                            Manage Roster
+                        </a>
+                    </div>
+
                     <div style="margin-top: 15px;">
                         <p style="margin-bottom: 5px;">
                             <strong>Class Enrollment Code</strong>

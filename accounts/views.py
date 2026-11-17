@@ -1,4 +1,9 @@
 
+import csv
+import io
+
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -9,7 +14,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 
-from boards.models import Class, Team
+from boards.models import Class, ClassRosterEntry, Team
 
 from .forms import (
     StudentProfileForm,
@@ -184,7 +189,7 @@ def professor_classes(request):
 
     classes = Class.objects.filter(
         teacher=request.user
-    ).prefetch_related("members")
+    ).order_by("name")
 
     return render(
         request,
@@ -192,6 +197,180 @@ def professor_classes(request):
         {"classes": classes},
     )
 
+
+@login_required
+def manage_class_roster(request, class_id):
+    """Allow a professor to manage their approved class roster."""
+
+    if not hasattr(request.user, "teacherprofile"):
+        raise PermissionDenied
+
+    class_group = get_object_or_404(
+        Class,
+        pk=class_id,
+        teacher=request.user,
+    )
+
+    
+    if request.method == "POST":
+
+        
+        if request.POST.get("action") == "remove_student":
+            entry_id = request.POST.get("entry_id")
+
+            entry = get_object_or_404(
+                ClassRosterEntry,
+                pk=entry_id,
+                class_group=class_group,
+            )
+
+            removed_email = entry.email
+
+            # Find any enrolled accounts using this email.
+            enrolled_students = class_group.members.filter(
+                email__iexact=removed_email
+            )
+
+            # Remove those accounts from the class membership.
+            for student in enrolled_students:
+                class_group.members.remove(student)
+
+            # Remove the email from the approved roster.
+            entry.delete()
+
+            messages.success(
+                request,
+                f"{removed_email} was removed from the approved roster."
+            )
+
+            return redirect(
+                "manage_class_roster",
+                class_id=class_id,
+            )
+
+
+        if request.POST.get("action") == "add_student":
+            email = request.POST.get("student_email", "").strip().lower()
+
+            try:
+                validate_email(email)
+
+                if not email.endswith("@utrgv.edu"):
+                    raise ValidationError("Not a UTRGV email.")
+
+            except ValidationError:
+                messages.error(
+                    request,
+                    "Please enter a valid UTRGV student email."
+                )
+                return redirect("manage_class_roster", class_id=class_id)
+
+            _, created = ClassRosterEntry.objects.get_or_create(
+                class_group=class_group,
+                email=email,
+            )
+
+            if created:
+                messages.success(
+                    request,
+                    f"{email} was added to the approved roster."
+                )
+            else:
+                messages.info(
+                    request,
+                    f"{email} is already on the approved roster."
+                )
+
+            return redirect("manage_class_roster", class_id=class_id)
+
+        uploaded_file = request.FILES.get("roster_file")
+
+
+        if not uploaded_file:
+            messages.error(request, "Please select a CSV file.")
+            return redirect("manage_class_roster", class_id=class_id)
+
+        if not uploaded_file.name.lower().endswith(".csv"):
+            messages.error(request, "Please upload a CSV file.")
+            return redirect("manage_class_roster", class_id=class_id)
+
+        if uploaded_file.size > 1024 * 1024:
+            messages.error(request, "CSV files must be smaller than 1 MB.")
+            return redirect("manage_class_roster", class_id=class_id)
+
+        try:
+            csv_text = uploaded_file.read().decode("utf-8-sig")
+            reader = csv.DictReader(io.StringIO(csv_text))
+
+            if not reader.fieldnames or "email" not in [
+                field.strip().lower() for field in reader.fieldnames
+            ]:
+                messages.error(
+                    request,
+                    "CSV must contain an email column."
+                )
+                return redirect("manage_class_roster", class_id=class_id)
+
+            email_column = next(
+                field for field in reader.fieldnames
+                if field.strip().lower() == "email"
+            )
+
+            valid_emails = set()
+            invalid_count = 0
+
+            for row in reader:
+                email = (row.get(email_column) or "").strip().lower()
+
+                try:
+                    validate_email(email)
+                    if not email.endswith("@utrgv.edu"):
+                        raise ValidationError("Not a UTRGV email.")
+
+                    valid_emails.add(email)
+
+                except ValidationError:
+                    invalid_count += 1
+
+            added_count = 0
+
+            for email in valid_emails:
+                _, created = ClassRosterEntry.objects.get_or_create(
+                    class_group=class_group,
+                    email=email,
+                )
+                if created:
+                    added_count += 1
+
+            messages.success(
+                request,
+                f"Added {added_count} approved students. "
+                f"Skipped {invalid_count} invalid rows."
+            )
+
+        except (UnicodeDecodeError, csv.Error):
+            messages.error(
+                request,
+                "Could not read the CSV file. Use a valid UTF-8 CSV."
+            )
+
+        return redirect("manage_class_roster", class_id=class_id)
+
+    roster = ClassRosterEntry.objects.filter(
+        class_group=class_group,
+    ).order_by("email")
+
+    enrolled_students = class_group.members.all()
+
+    return render(
+        request,
+        "accounts/manage_class_roster.html",
+        {
+            "class_group": class_group,
+            "roster": roster,
+            "enrolled_students": enrolled_students,
+        },
+    )
 
 
 @login_required
@@ -325,9 +504,34 @@ def create_project(request):
         if form.is_valid():
             project = form.save(commit=False)
             project.creator = request.user
-            project.save()
+
+            if project.class_group:
+                if not project.class_group.members.filter(
+                    id=request.user.id
+                ).exists():
+                    raise PermissionDenied
+
+            with transaction.atomic():
+                project.save()
+
+                if project.class_group:
+                    team = Team.objects.create(
+                        name=project.title,
+                        class_group=project.class_group,
+                    )
+
+                    team.members.add(request.user)
+
+                    project.team = team
+                    project.save(update_fields=["team"])
+
+            messages.success(
+                request,
+                "Project created successfully!"
+            )
 
             return redirect("discover")
+
     else:
         form = ProjectForm(user=request.user)
 

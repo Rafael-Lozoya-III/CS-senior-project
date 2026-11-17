@@ -1,0 +1,360 @@
+
+/* Team Match - Team Details */
+
+.team-detail-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+}
+
+.team-detail-back {
+    margin-bottom: 22px;
+}
+
+.team-detail-back a {
+    color: #2563eb;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.team-detail-back i {
+    margin-right: 8px;
+}
+
+/* Header */
+
+.team-detail-header {
+    background: linear-gradient(135deg, #eff6ff, #ffffff);
+    border: 1px solid #dbeafe;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 24px;
+}
+
+.team-detail-header-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.team-detail-header-icon,
+.team-detail-section-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.team-detail-eyebrow {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin: 0 0 8px;
+}
+
+.team-detail-header-info h1 {
+    color: #172b4d;
+    font-size: 28px;
+    margin: 0 0 10px;
+}
+
+.team-detail-header-info > p:last-child {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0;
+}
+
+.team-detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.team-detail-badge {
+    background: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.team-detail-badge i {
+    color: #2563eb;
+    margin-right: 6px;
+}
+
+/* Members Dropdown */
+
+.team-detail-members-section {
+    margin-bottom: 34px;
+}
+
+.team-detail-members-dropdown {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.team-detail-members-dropdown summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.team-detail-members-dropdown summary::-webkit-details-marker {
+    display: none;
+}
+
+.team-detail-members-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.team-detail-members-heading strong,
+.team-detail-members-heading small {
+    display: block;
+}
+
+.team-detail-members-heading strong {
+    color: #172b4d;
+    font-size: 17px;
+}
+
+.team-detail-members-heading small {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.team-detail-members-count {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.team-detail-members-count i {
+    margin-left: 10px;
+    transition: transform 0.2s;
+}
+
+.team-detail-members-dropdown[open] .team-detail-members-count i {
+    transform: rotate(180deg);
+}
+
+.team-detail-members-list {
+    border-top: 1px solid #e2e8f0;
+    padding: 10px 20px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.team-detail-member {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+}
+
+.team-detail-member + .team-detail-member {
+    border-top: 1px solid #f1f5f9;
+}
+
+.team-detail-member-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    font-weight: 700;
+}
+
+.team-detail-member strong,
+.team-detail-member small {
+    display: block;
+}
+
+.team-detail-member strong {
+    color: #1e293b;
+    font-size: 14px;
+}
+
+.team-detail-member small {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+/* Discussions */
+
+.team-detail-discussions-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.team-detail-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.team-detail-section-heading h2 {
+    color: #172b4d;
+    font-size: 21px;
+    margin: 0 0 5px;
+}
+
+.team-detail-section-heading p {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0;
+}
+
+.team-detail-new-thread {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.team-detail-new-thread:hover {
+    background: #1d4ed8;
+    color: white;
+}
+
+.team-detail-thread-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 12px;
+}
+
+.team-detail-thread-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #2563eb;
+    flex-shrink: 0;
+}
+
+.team-detail-thread-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.team-detail-thread-info a {
+    color: #172b4d;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.team-detail-thread-info a:hover {
+    color: #2563eb;
+}
+
+.team-detail-thread-info p {
+    color: #64748b;
+    font-size: 12px;
+    margin: 7px 0 0;
+}
+
+.team-detail-thread-replies {
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.team-detail-thread-replies i {
+    margin-right: 5px;
+}
+
+/* Empty State */
+
+.team-detail-empty {
+    text-align: center;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 16px;
+    padding: 45px 20px;
+}
+
+.team-detail-empty > i {
+    font-size: 36px;
+    color: #93c5fd;
+}
+
+.team-detail-empty h3 {
+    color: #334155;
+    margin: 14px 0 6px;
+}
+
+.team-detail-empty p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .team-detail-page {
+        padding: 18px 12px 40px;
+    }
+
+    .team-detail-header {
+        padding: 20px;
+    }
+
+    .team-detail-header-info h1 {
+        font-size: 23px;
+    }
+
+    .team-detail-discussions-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .team-detail-thread-card {
+        flex-wrap: wrap;
+    }
+
+    .team-detail-thread-replies {
+        margin-left: 58px;
+    }
+}

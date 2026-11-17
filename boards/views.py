@@ -5,7 +5,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Max, Count
 
-from .models import Class, Team, Thread, Post
+from .models import Class, ClassRosterEntry, Team, Thread, Post
 from .forms import ThreadForm, PostForm
 
 
@@ -40,6 +40,7 @@ def board_list(request):
     })
 
 
+
 @login_required
 @require_POST
 def join_class(request):
@@ -48,14 +49,19 @@ def join_class(request):
     if hasattr(request.user, 'teacherprofile'):
         messages.error(
             request,
-            "Professor accounts cannot join classes as students."
+            "Professor accounts cannot join classes as students.",
+            extra_tags="class_enrollment",
         )
         return redirect('board_list')
 
     code = request.POST.get('enrollment_code', '').strip().upper()
 
     if not code:
-        messages.error(request, "Please enter a class enrollment code.")
+        messages.error(
+            request,
+            "Please enter a class enrollment code.",
+            extra_tags="class_enrollment",
+        )
         return redirect('board_list')
 
     class_group = Class.objects.filter(
@@ -63,13 +69,35 @@ def join_class(request):
     ).first()
 
     if class_group is None:
-        messages.error(request, "Invalid class code. Please try again.")
+        messages.error(
+            request,
+            "Invalid class code. Please try again.",
+            extra_tags="class_enrollment",
+        )
         return redirect('board_list')
 
     if class_group.members.filter(pk=request.user.pk).exists():
         messages.info(
             request,
-            f"You're already enrolled in {class_group.name}."
+            f"You're already enrolled in {class_group.name}.",
+            extra_tags="class_enrollment",
+        )
+        return redirect('board_list')
+
+    # Check whether the professor approved this student.
+    student_email = (request.user.email or "").strip().lower()
+
+    is_approved = ClassRosterEntry.objects.filter(
+        class_group=class_group,
+        email=student_email,
+    ).exists()
+
+    if not is_approved:
+        messages.error(
+            request,
+            "You are not on the approved roster for this class. "
+            "Please contact your professor.",
+            extra_tags="class_enrollment",
         )
         return redirect('board_list')
 
@@ -77,7 +105,8 @@ def join_class(request):
 
     messages.success(
         request,
-        f"You successfully joined {class_group.name}!"
+        f"You successfully joined {class_group.name}!",
+        extra_tags="class_enrollment",
     )
 
     return redirect('board_list')
@@ -103,6 +132,7 @@ def class_detail(request, slug):
         'class_group': class_group,
         'threads': threads,
         'teams': class_group.teams.all(),
+        'thread_form': ThreadForm(),
     })
 
 

@@ -1,0 +1,296 @@
+
+.roster-dropdown {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.roster-dropdown-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 22px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.roster-dropdown-header::-webkit-details-marker {
+    display: none;
+}
+
+.roster-dropdown-header:hover {
+    background: #f8faff;
+}
+
+.roster-dropdown-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.roster-dropdown-title > i {
+    color: #2563eb;
+    background: #eff6ff;
+    padding: 13px;
+    border-radius: 10px;
+    font-size: 17px;
+}
+
+.roster-dropdown-title strong {
+    display: block;
+    font-size: 17px;
+    color: #0f172a;
+}
+
+.roster-dropdown-title small {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+.roster-dropdown-arrow {
+    font-size: 24px;
+    color: #64748b;
+    transition: transform 0.2s ease;
+}
+
+.roster-dropdown[open] .roster-dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.roster-dropdown-content {
+    padding: 12px;
+    background: #fbfdff;
+    border-top: 1px solid #e2e8f0;
+}
+
+.roster-scroll-list {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.roster-student-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.roster-student-row:hover {
+    background: #eff6ff;
+}
+
+.roster-student-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.roster-student-details {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.roster-student-details strong {
+    display: block;
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.roster-student-details small {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.roster-remove-button {
+    background: #fff;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.roster-remove-button:hover {
+    background: #fef2f2;
+}
+
+.roster-empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .roster-dropdown-header {
+        padding: 16px;
+    }
+
+    .roster-student-row {
+        flex-wrap: wrap;
+    }
+
+    .roster-student-row form {
+        margin-left: auto;
+    }
+}
+
+
+/* ==========================================
+   ROSTER ACTION CARDS
+   ========================================== */
+
+.roster-action-card {
+    margin-bottom: 20px;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.roster-action-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.roster-action-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 19px;
+}
+
+.roster-action-heading h2 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    color: #0f172a;
+}
+
+.roster-action-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.roster-action-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.roster-file-input {
+    max-width: 100%;
+    font-size: 13px;
+    color: #475569;
+}
+
+.roster-file-input::file-selector-button {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-right: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.roster-file-input::file-selector-button:hover {
+    background: #e2e8f0;
+}
+
+.roster-email-input {
+    flex: 1;
+    min-width: 200px;
+    max-width: 360px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.roster-email-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.roster-action-form .create-class-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .roster-action-card {
+        padding: 18px;
+    }
+
+    .roster-action-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .roster-email-input {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+}
+
+/* Student counts */
+
+.roster-dropdown-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.roster-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #dbeafe;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}

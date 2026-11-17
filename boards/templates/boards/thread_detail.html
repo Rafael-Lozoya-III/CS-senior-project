@@ -1,75 +1,197 @@
+
 {% extends "boards/base.html" %}
 {% block professor_back_link %}{% endblock %}
 {% block content %}
-{% if thread.class_group %}
-    <p>
-        <a href="{{ thread.class_group.get_absolute_url }}">
-            ← Back to {{ thread.class_group.name }}
-        </a>
-    </p>
-{% elif thread.team %}
-    <p>
-        <a href="{{ thread.team.get_absolute_url }}">
-            ← Back to {{ thread.team.name }}
-        </a>
-    </p>
-{% endif %}
-<h1>{{ thread.title }}</h1>
-<p class="meta">
-    by {{ thread.author.username }} · {{ thread.created_at }}
-    {% if thread.class_group %}· in {{ thread.class_group.name }}{% endif %}
-</p>
 
-<div class="post">
-    {{ thread.body|linebreaks }}
-</div>
+<div class="thread-page">
 
-{% if thread.is_locked %}
-    <p><em>🔒 This thread is locked.</em></p>
-{% endif %}
-
-<h2>{{ posts.count }} Repl{{ posts.count|pluralize:"y,ies" }}</h2>
-
-{% for post in posts %}
-    <div class="post">
-        <p class="meta">{{ post.author.username }} · {{ post.created_at }}</p>
-        {{ post.body|linebreaks }}
-
-        {% for reply in post.replies.all %}
-            <div class="post reply">
-                <p class="meta">{{ reply.author.username }} · {{ reply.created_at }}</p>
-                {{ reply.body|linebreaks }}
-            </div>
-        {% endfor %}
-
-        <details>
-            <summary class="meta">Reply</summary>
-            <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="parent_id" value="{{ post.id }}">
-                <textarea name="body" class="form-control" rows="3" required></textarea>
-                <button class="btn" type="submit" style="margin-top:0.5rem">Post Reply</button>
-            </form>
-        </details>
-
-        {% if post.author == user %}
-            <form method="post" action="{% url 'delete_post' post.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn"
-                        onclick="return confirm('Delete this post?');">
-                    Delete
-                </button>
-            </form>
+    <!-- Back Navigation -->
+    <div class="thread-back">
+        {% if thread.team %}
+            <a href="{{ thread.team.get_absolute_url }}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to {{ thread.team.name }}
+            </a>
+        {% elif thread.class_group %}
+            <a href="{{ thread.class_group.get_absolute_url }}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to {{ thread.class_group.name }}
+            </a>
         {% endif %}
     </div>
-{% endfor %}
 
-{% if not thread.is_locked %}
-    <h3>Add a Reply</h3>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.body }}
-        <button class="btn" type="submit" style="margin-top:0.5rem">Post</button>
-    </form>
-{% endif %}
+    <!-- Discussion Header -->
+    <section class="thread-header-card">
+        <div class="thread-header-top">
+            <span class="thread-header-icon">
+                <i class="fa-solid fa-comments"></i>
+            </span>
+
+            <div class="thread-header-content">
+                <p class="thread-eyebrow">CLASS DISCUSSION</p>
+                <h1>{{ thread.title }}</h1>
+
+                <div class="thread-meta">
+                    <span>
+                        <i class="fa-solid fa-user"></i>
+                        {{ thread.author.username }}
+                    </span>
+                    <span>
+                        <i class="fa-regular fa-calendar"></i>
+                        {{ thread.created_at|date:"M d, Y" }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        {% if thread.is_locked %}
+            <div class="thread-locked-notice">
+                <i class="fa-solid fa-lock"></i>
+                This discussion is locked. New replies are disabled.
+            </div>
+        {% endif %}
+
+        <div class="thread-original-message">
+            {{ thread.body|linebreaks }}
+        </div>
+    </section>
+
+    <!-- Replies -->
+    <section class="thread-replies-section">
+        <div class="thread-section-heading">
+            <span class="thread-section-icon">
+                <i class="fa-solid fa-message"></i>
+            </span>
+            <div>
+                <h2>Discussion Replies</h2>
+                <p>{{ posts.count }} top-level repl{{ posts.count|pluralize:"y,ies" }}</p>
+            </div>
+        </div>
+
+        {% for post in posts %}
+            <article class="thread-reply-card">
+                <div class="thread-reply-header">
+                    <div class="thread-reply-avatar">
+                        {{ post.author.username|first|upper }}
+                    </div>
+
+                    <div class="thread-reply-author">
+                        <strong>{{ post.author.username }}</strong>
+                        <small>{{ post.created_at|date:"M d, Y · g:i A" }}</small>
+                    </div>
+                </div>
+
+                <div class="thread-reply-body">
+                    {{ post.body|linebreaks }}
+                </div>
+
+                <div class="thread-reply-actions">
+                    {% if not thread.is_locked %}
+                        <details class="thread-reply-dropdown">
+                            <summary>
+                                <i class="fa-solid fa-reply"></i>
+                                Reply
+                            </summary>
+
+                            <form method="post" class="thread-nested-form">
+                                {% csrf_token %}
+                                <input type="hidden"
+                                       name="parent_id"
+                                       value="{{ post.id }}">
+                                <textarea name="body"
+                                          rows="3"
+                                          placeholder="Write your reply..."
+                                          required></textarea>
+                                <button type="submit" class="thread-primary-btn">
+                                    Post Reply
+                                </button>
+                            </form>
+                        </details>
+                    {% endif %}
+
+                    {% if post.author == user or user.is_staff %}
+                        <form method="post"
+                              action="{% url 'delete_post' post.pk %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="thread-delete-btn"
+                                    onclick="return confirm('Delete this reply?');">
+                                <i class="fa-solid fa-trash"></i>
+                                Delete
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <!-- Nested Replies -->
+                {% for reply in post.replies.all %}
+                    <div class="thread-nested-reply">
+                        <div class="thread-reply-header">
+                            <div class="thread-reply-avatar thread-reply-avatar-small">
+                                {{ reply.author.username|first|upper }}
+                            </div>
+
+                            <div class="thread-reply-author">
+                                <strong>{{ reply.author.username }}</strong>
+                                <small>{{ reply.created_at|date:"M d, Y · g:i A" }}</small>
+                            </div>
+                        </div>
+
+                        <div class="thread-reply-body">
+                            {{ reply.body|linebreaks }}
+                        </div>
+
+                        {% if reply.author == user or user.is_staff %}
+                            <form method="post"
+                                  action="{% url 'delete_post' reply.pk %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="thread-delete-btn"
+                                        onclick="return confirm('Delete this reply?');">
+                                    <i class="fa-solid fa-trash"></i>
+                                    Delete
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </article>
+        {% empty %}
+            <div class="thread-empty-state">
+                <i class="fa-regular fa-comments"></i>
+                <h3>No replies yet</h3>
+                <p>Be the first to join this discussion!</p>
+            </div>
+        {% endfor %}
+    </section>
+
+    <!-- Add Reply -->
+    {% if not thread.is_locked %}
+        <section class="thread-compose-card">
+            <div class="thread-section-heading">
+                <span class="thread-section-icon">
+                    <i class="fa-solid fa-pen"></i>
+                </span>
+                <div>
+                    <h2>Add a Reply</h2>
+                    <p>Share your thoughts with the class.</p>
+                </div>
+            </div>
+
+            <form method="post" class="thread-compose-form">
+                {% csrf_token %}
+                {{ form.body }}
+                {{ form.body.errors }}
+
+                <div class="thread-compose-actions">
+                    <button type="submit" class="thread-primary-btn">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        Post Reply
+                    </button>
+                </div>
+            </form>
+        </section>
+    {% endif %}
+
+</div>
 {% endblock %}

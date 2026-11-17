@@ -1,22 +1,134 @@
+
 {% extends "boards/base.html" %}
+{% block professor_back_link %}{% endblock %}
 {% block content %}
-<p class="meta"><a href="{{ class_group.get_absolute_url }}">
-    {{ class_group.name }}</a> / Team</p>
-<h1>{{ team.name }}</h1>
 
-<a class="btn" href="{% url 'new_team_thread' class_group.slug team.slug %}">
-    + New Thread</a>
+<div class="team-detail-page">
 
-<h2>Team Discussions</h2>
-{% for thread in threads %}
-    <div class="thread-row">
-        <div>
-            <a href="{{ thread.get_absolute_url }}">{{ thread.title }}</a>
-            <div class="meta">by {{ thread.author.username }}</div>
-        </div>
-        <div class="meta">{{ thread.num_posts }} replies</div>
+    <!-- Back to Classroom -->
+    <div class="team-detail-back">
+        <a href="{{ class_group.get_absolute_url }}">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to {{ class_group.name }}
+        </a>
     </div>
-{% empty %}
-    <p>No team threads yet.</p>
-{% endfor %}
+
+    <!-- Team Header -->
+    <section class="team-detail-header">
+        <div class="team-detail-header-top">
+            <span class="team-detail-header-icon">
+                <i class="fa-solid fa-people-group"></i>
+            </span>
+
+            <div class="team-detail-header-info">
+                <p class="team-detail-eyebrow">CLASS TEAM</p>
+                <h1>{{ team.name }}</h1>
+                <p>Collaborate with your teammates and keep your discussions organized.</p>
+            </div>
+        </div>
+
+        <div class="team-detail-badges">
+            <span class="team-detail-badge">
+                <i class="fa-solid fa-graduation-cap"></i>
+                {{ class_group.name }}
+            </span>
+
+            <span class="team-detail-badge">
+                <i class="fa-solid fa-users"></i>
+                {{ team.members.count }} Member{{ team.members.count|pluralize }}
+            </span>
+        </div>
+    </section>
+
+    <!-- Team Members -->
+    <section class="team-detail-members-section">
+        <details class="team-detail-members-dropdown">
+            <summary>
+                <span class="team-detail-members-heading">
+                    <span class="team-detail-section-icon">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+                    <span>
+                        <strong>Team Members</strong>
+                        <small>See who's part of your team.</small>
+                    </span>
+                </span>
+
+                <span class="team-detail-members-count">
+                    {{ team.members.count }} Members
+                    <i class="fa-solid fa-chevron-down"></i>
+                </span>
+            </summary>
+
+            <div class="team-detail-members-list">
+                {% for member in team.members.all %}
+                    <div class="team-detail-member">
+                        <span class="team-detail-member-avatar">
+                            {{ member.username|first|upper }}
+                        </span>
+                        <div>
+                            <strong>{{ member.get_full_name|default:member.username }}</strong>
+                            <small>@{{ member.username }}</small>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p>No team members yet.</p>
+                {% endfor %}
+            </div>
+        </details>
+    </section>
+
+    <!-- Team Discussions -->
+    <section class="team-detail-discussions">
+        <div class="team-detail-discussions-header">
+            <div class="team-detail-section-heading">
+                <span class="team-detail-section-icon">
+                    <i class="fa-solid fa-comments"></i>
+                </span>
+                <div>
+                    <h2>Team Discussions</h2>
+                    <p>Share ideas, ask questions, and collaborate with your team.</p>
+                </div>
+            </div>
+
+            <a class="team-detail-new-thread"
+               href="{% url 'new_team_thread' class_group.slug team.slug %}">
+                <i class="fa-solid fa-plus"></i>
+                New Discussion
+            </a>
+        </div>
+
+        <div class="team-detail-thread-list">
+            {% for thread in threads %}
+                <div class="team-detail-thread-card">
+                    <span class="team-detail-thread-icon">
+                        <i class="fa-solid fa-message"></i>
+                    </span>
+
+                    <div class="team-detail-thread-info">
+                        <a href="{{ thread.get_absolute_url }}">
+                            {{ thread.title }}
+                        </a>
+                        <p>
+                            <i class="fa-solid fa-user"></i>
+                            {{ thread.author.username }}
+                        </p>
+                    </div>
+
+                    <span class="team-detail-thread-replies">
+                        <i class="fa-regular fa-comment"></i>
+                        {{ thread.num_posts }} Repl{{ thread.num_posts|pluralize:"y,ies" }}
+                    </span>
+                </div>
+            {% empty %}
+                <div class="team-detail-empty">
+                    <i class="fa-regular fa-comments"></i>
+                    <h3>No team discussions yet</h3>
+                    <p>Start the first conversation with your teammates!</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+</div>
 {% endblock %}

@@ -103,12 +103,16 @@
 {% if messages %}
     <div class="site-messages">
         {% for message in messages %}
-            <div class="site-message {{ message.tags }}">
-                {{ message }}
-            </div>
+            {% if 'class_enrollment' not in message.tags %}
+                <div class="site-message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endif %}
         {% endfor %}
     </div>
 {% endif %}
+
+
 
 <main class="page-container {% block main_class %}{% endblock %}">
     {% block content_wrapper %}

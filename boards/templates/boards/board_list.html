@@ -105,6 +105,19 @@
             </div>
         </div>
 
+        
+        {% if messages %}
+            {% for message in messages %}
+                {% if 'class_enrollment' in message.tags %}
+                    <div class="site-message {{ message.tags }}"
+                        style="margin-bottom: 16px;">
+                        {{ message }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+        
+
         <div class="classroom-hub-enrollment-card">
 
             <div class="classroom-hub-enrollment-info">

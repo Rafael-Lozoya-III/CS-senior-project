@@ -65,6 +65,35 @@ class Class(models.Model):
         return reverse('class_detail', args=[self.slug])
 
 
+class ClassRosterEntry(models.Model):
+    """An email address approved to join a specific class."""
+
+    class_group = models.ForeignKey(
+        Class,
+        on_delete=models.CASCADE,
+        related_name="approved_roster",
+    )
+
+    email = models.EmailField(
+        max_length=254,
+    )
+
+    added_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["email"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["class_group", "email"],
+                name="unique_class_roster_email",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.email} - {self.class_group.name}"
+
 class Team(models.Model):
     """A team within a class."""
     name = models.CharField(max_length=200)

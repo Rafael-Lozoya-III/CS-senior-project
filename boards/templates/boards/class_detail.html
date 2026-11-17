@@ -8,212 +8,392 @@
 <div class="classroom-page">
 
     <!-- Classroom Header -->
-    <div style="margin-bottom: 30px;">
+    <div class="classroom-header">
 
-        <p style="font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #64748b; margin-bottom: 8px;">
-            YOUR CLASSROOM
-        </p>
+        <div class="classroom-header-top">
 
-        <h1 style="font-size: 30px; margin: 0 0 10px;">
-            {{ class_group.name }}
-        </h1>
+            <div class="classroom-header-icon">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
 
-        <p style="color: #64748b; margin-bottom: 18px;">
-            {{ class_group.description|default:"Welcome to your classroom! Connect with classmates and explore your teams." }}
-        </p>
+            <div class="classroom-header-info">
+                <p class="classroom-eyebrow">YOUR CLASSROOM</p>
 
-        <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                <h1>{{ class_group.name }}</h1>
 
-            <span style="background: #fff; border: 1px solid #e2e8f0; padding: 9px 14px; border-radius: 8px; font-size: 13px;">
-                👨‍🏫 Professor: {{ class_group.teacher.get_full_name|default:class_group.teacher.username }}
+                <p class="classroom-description">
+                    {{ class_group.description|default:"Welcome to your classroom! Connect with classmates and explore your teams." }}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="classroom-header-badges">
+
+            <span class="classroom-info-badge">
+                <i class="fa-solid fa-chalkboard-user"></i>
+                Professor:
+                <strong>
+                    {{ class_group.teacher.get_full_name|default:class_group.teacher.username }}
+                </strong>
             </span>
 
-            <span style="background: #fff; border: 1px solid #e2e8f0; padding: 9px 14px; border-radius: 8px; font-size: 13px;">
-                👥 {{ class_group.members.count }} Students Enrolled
+            <span class="classroom-info-badge">
+                <i class="fa-solid fa-users"></i>
+                <strong>{{ class_group.members.count }}</strong>
+                Active Students
             </span>
 
         </div>
 
     </div>
 
+    
+    <!-- Active Students -->
+    <section class="classroom-students-section">
+
+        <details class="classroom-students-dropdown">
+
+            <summary class="classroom-students-summary">
+                <span class="classroom-students-heading">
+                    <span class="classroom-students-icon">👥</span>
+
+                    <span>
+                        <strong>Active Students</strong>
+                        <small>See who's currently in your classroom</small>
+                    </span>
+                </span>
+
+                <span class="classroom-students-right">
+                    <span class="classroom-students-count">
+                        {{ class_group.members.count }} Active
+                    </span>
+                    <span class="classroom-students-chevron">⌄</span>
+                </span>
+            </summary>
+
+            <div class="classroom-students-content">
+
+                <div class="classroom-students-list">
+
+                    {% for student in class_group.members.all %}
+
+                        <div class="classroom-student-row">
+
+                            <div class="classroom-student-avatar">
+                                {{ student.username|first|upper }}
+                            </div>
+
+                            <div class="classroom-student-info">
+                                <strong>
+                                    {{ student.get_full_name|default:student.username }}
+                                </strong>
+
+                                <small>@{{ student.username }}</small>
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="classroom-students-empty">
+                            <p>No active students yet.</p>
+                            <small>
+                                Students will appear here once they join the class.
+                            </small>
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </details>
+
+    </section>
+
+
+   
     <!-- Class Teams -->
-    <section style="margin-bottom: 36px;">
+    <section class="classroom-teams-section">
 
-        <div style="margin-bottom: 16px;">
-            <h2 style="font-size: 21px; margin-bottom: 6px;">
-                Class Teams
-            </h2>
-
-            <p style="font-size: 14px; color: #64748b; margin: 0;">
-                Explore the teams in this classroom and see who's working together.
-            </p>
-        </div>
-
-        {% for team in teams %}
-
-            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; margin-bottom: 12px;">
-
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-
-                    <div>
-                        <h3 style="font-size: 17px; margin: 0 0 8px;">
-                            {{ team.name }}
-                        </h3>
-
-                        <p style="font-size: 13px; color: #64748b; margin: 0;">
-                            {{ team.members.count }} team member{{ team.members.count|pluralize }}
-                        </p>
-                    </div>
-
-                    {% if request.user == class_group.teacher or request.user in team.members.all %}
-                        <a href="{{ team.get_absolute_url }}"
-                           style="text-decoration: none; color: #2563eb; font-weight: 600; font-size: 13px;">
-                            View Team →
-                        </a>
-                    {% else %}
-                        <span style="background: #f1f5f9; color: #64748b; padding: 8px 12px; border-radius: 8px; font-size: 12px;">
-                            Members Only
-                        </span>
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-        {% empty %}
-
-            <div style="background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 26px; text-align: center;">
-
-                <h3 style="font-size: 16px; margin-bottom: 8px;">
-                    No teams yet
-                </h3>
-
-                <p style="font-size: 13px; color: #64748b; margin: 0;">
-                    Teams created for this class will appear here.
-                </p>
-
-            </div>
-
-        {% endfor %}
-
-    </section>
-
-    <!-- Enrolled Students (Professor Only) -->
-    {% if request.user == class_group.teacher %}
-
-    <section style="margin-bottom: 36px;">
-
-        <h2 style="font-size: 21px; margin-bottom: 8px;">
-            Enrolled Students
-        </h2>
-
-        <p style="font-size: 14px; color: #64748b; margin-bottom: 16px;">
-            Students who have joined your class using the enrollment code.
-        </p>
-
-        {% for student in class_group.members.all %}
-
-            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px;">
-
-                <div style="width: 40px; height: 40px; border-radius: 50%; background: #dbeafe; color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-weight: bold;">
-                    {{ student.username|first|upper }}
-                </div>
-
-                <div>
-                    <strong style="font-size: 14px;">
-                        {{ student.get_full_name|default:student.username }}
-                    </strong>
-
-                    <p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
-                        @{{ student.username }}
-                    </p>
-                </div>
-
-            </div>
-
-        {% empty %}
-
-            <div style="background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 24px;">
-
-                <p style="font-size: 13px; color: #64748b; margin: 0;">
-                    No students have enrolled yet. Share your class enrollment code to get started.
-                </p>
-
-            </div>
-
-        {% endfor %}
-
-    </section>
-
-    {% endif %}
-
-    <!-- Announcements and Discussions -->
-    <section style="margin-bottom: 36px;">
-
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
+        <div class="classroom-section-heading">
+            <span class="classroom-section-icon">
+                <i class="fa-solid fa-people-group"></i>
+            </span>
 
             <div>
-                <h2 style="font-size: 21px; margin: 0 0 6px;">
-                    Class Announcements & Discussions
-                </h2>
+                <h2>Class Teams</h2>
+                <p>
+                    Explore the teams in this classroom
+                    and see who's working together.
+                </p>
+            </div>
+        </div>
+        
+        {% for team in teams %}
 
-                <p style="font-size: 14px; color: #64748b; margin: 0;">
-                    Ask questions, share updates, and discuss topics with your class.
+            <div class="classroom-team-card">
+
+                <div class="classroom-team-info">
+                    <span class="classroom-team-icon">
+                        <i class="fa-solid fa-user-group"></i>
+                    </span>
+
+                    <div>
+                        <h3>{{ team.name }}</h3>
+
+                        <p>
+                            <i class="fa-solid fa-users"></i>
+                            {{ team.members.count }}
+                            team member{{ team.members.count|pluralize }}
+                        </p>
+                    </div>
+                </div>
+
+                {% if request.user == class_group.teacher or request.user in team.members.all %}
+                    <a href="{{ team.get_absolute_url }}"
+                    class="classroom-team-link">
+                        View Team
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                {% else %}
+                    <span class="classroom-team-locked">
+                        <i class="fa-solid fa-lock"></i>
+                        Members Only
+                    </span>
+                {% endif %}
+
+            </div>
+
+        {% empty %}
+
+            <div class="classroom-empty-state">
+                <span class="classroom-empty-icon">
+                    <i class="fa-solid fa-people-group"></i>
+                </span>
+
+                <h3>No teams yet</h3>
+
+                <p>
+                    Teams created for this class will appear here.
                 </p>
             </div>
 
-            <a href="{% url 'new_class_thread' class_group.slug %}"
-               style="display: inline-block; background: #2563eb; color: #fff; padding: 11px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">
-                + New Discussion
-            </a>
+        {% endfor %}
+
+
+    </section>
+
+    
+    <!-- Announcements and Discussions -->
+    <section class="classroom-discussions-section">
+
+        <div class="classroom-discussions-header">
+
+            <div class="classroom-section-heading">
+                <span class="classroom-section-icon">
+                    <i class="fa-solid fa-comments"></i>
+                </span>
+
+                <div>
+                    <h2>Class Announcements & Discussions</h2>
+                    <p>
+                        Ask questions, share updates, and discuss topics with your class.
+                    </p>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="classroom-new-discussion"
+                    id="openDiscussionModal">
+                <i class="fa-solid fa-plus"></i>
+                New Discussion
+            </button>
 
         </div>
 
-        {% for thread in threads %}
+        <div class="classroom-discussions-list">
 
-            <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin-bottom: 10px;">
+            {% for thread in threads %}
 
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+                <div class="classroom-discussion-card">
 
-                    <div>
+                    <span class="classroom-discussion-icon">
+                        <i class="fa-regular fa-comment-dots"></i>
+                    </span>
+
+                    <div class="classroom-discussion-info">
+
                         <a href="{{ thread.get_absolute_url }}"
-                           style="font-weight: 600; font-size: 15px; color: #111827; text-decoration: none;">
-                            {% if thread.is_pinned %}📌 {% endif %}
+                        class="classroom-discussion-title">
+                            {% if thread.is_pinned %}
+                                <i class="fa-solid fa-thumbtack"></i>
+                            {% endif %}
+
                             {{ thread.title }}
-                            {% if thread.is_locked %}🔒{% endif %}
+
+                            {% if thread.is_locked %}
+                                <i class="fa-solid fa-lock"></i>
+                            {% endif %}
                         </a>
 
-                        <p style="font-size: 12px; color: #64748b; margin: 7px 0 0;">
+                        <p>
                             Posted by {{ thread.author.username }}
                         </p>
+
                     </div>
 
-                    <span style="font-size: 12px; color: #64748b; background: #f1f5f9; padding: 7px 10px; border-radius: 8px;">
-                        {{ thread.num_posts }} repl{{ thread.num_posts|pluralize:"y,ies" }}
+                    <span class="classroom-discussion-replies">
+                        <i class="fa-regular fa-message"></i>
+                        {{ thread.num_posts }}
+                        repl{{ thread.num_posts|pluralize:"y,ies" }}
                     </span>
 
                 </div>
 
-            </div>
+            {% empty %}
 
-        {% empty %}
+                <div class="classroom-empty-state">
 
-            <div style="background: #fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 26px; text-align: center;">
+                    <span class="classroom-empty-icon">
+                        <i class="fa-regular fa-comments"></i>
+                    </span>
 
-                <h3 style="font-size: 16px; margin-bottom: 8px;">
-                    No discussions yet
-                </h3>
+                    <h3>No discussions yet</h3>
 
-                <p style="font-size: 13px; color: #64748b; margin: 0;">
-                    Start a discussion to connect with your classmates.
-                </p>
+                    <p>
+                        Start a discussion to connect with your classmates.
+                    </p>
 
-            </div>
+                </div>
 
-        {% endfor %}
+            {% endfor %}
+
+        </div>
 
     </section>
 
-</div>
+    </div>
 
+    <!-- New Discussion Modal -->
+    <div class="discussion-modal-overlay" id="discussionModal" hidden>
+        <div class="discussion-modal" role="dialog"
+            aria-modal="true"
+            aria-labelledby="discussionModalTitle">
+
+            <div class="discussion-modal-header">
+                <div>
+                    <h2 id="discussionModalTitle">
+                        <i class="fa-solid fa-comments"></i>
+                        New Discussion
+                    </h2>
+                    <p>Start a conversation with your classmates.</p>
+                </div>
+
+                <button type="button"
+                        class="discussion-modal-close"
+                        id="closeDiscussionModal"
+                        aria-label="Close popup">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form method="post"
+                action="{% url 'new_class_thread' class_group.slug %}"
+                class="discussion-modal-form">
+
+                {% csrf_token %}
+
+                <div class="discussion-form-group">
+                    <label for="{{ thread_form.title.id_for_label }}">
+                        Discussion Title
+                    </label>
+                    {{ thread_form.title }}
+                </div>
+
+                <div class="discussion-form-group">
+                    <label for="{{ thread_form.body.id_for_label }}">
+                        Message
+                    </label>
+                    {{ thread_form.body }}
+                </div>
+
+                <div class="discussion-modal-actions">
+                    <button type="button"
+                            class="discussion-cancel-btn"
+                            id="cancelDiscussionModal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="discussion-submit-btn">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        Create Discussion
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modal = document.getElementById("discussionModal");
+        const openBtn = document.getElementById("openDiscussionModal");
+        const closeBtn = document.getElementById("closeDiscussionModal");
+        const cancelBtn = document.getElementById("cancelDiscussionModal");
+        const titleInput = modal.querySelector('input[name="title"]');
+
+        let previousFocus = null;
+
+        function openModal() {
+            previousFocus = document.activeElement;
+            modal.hidden = false;
+            document.body.style.overflow = "hidden";
+            titleInput?.focus();
+        }
+
+        function closeModal() {
+            modal.hidden = true;
+            document.body.style.overflow = "";
+            previousFocus?.focus();
+        }
+
+        openBtn.addEventListener("click", openModal);
+        closeBtn.addEventListener("click", closeModal);
+        cancelBtn.addEventListener("click", closeModal);
+
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !modal.hidden) {
+                closeModal();
+            }
+
+            if (event.key === "Tab" && !modal.hidden) {
+                const focusable = Array.from(modal.querySelectorAll(
+                    'button:not([disabled]), input:not([disabled]), textarea:not([disabled])'
+                )).filter(el => el.getClientRects().length > 0);
+
+                if (!focusable.length) return;
+
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+        });
+    });
+    </script>
 {% endblock %}
