@@ -1,0 +1,115 @@
+
+{% extends "base.html" %}
+
+{% block title %}Messages - Team Match{% endblock %}
+
+{% block content %}
+
+<div style="max-width: 800px; margin: 40px auto; padding: 20px;">
+
+    <a href="{% url 'student_public_profile' other_user.username %}">
+        ← Back to Profile
+    </a>
+
+    <h1>Conversation with {{ other_user.username }}</h1>
+
+    {% if conversation.status == "pending" %}
+
+        {% if is_requester %}
+
+            <h3>Message Request Sent</h3>
+
+            <p>
+                Waiting for {{ other_user.username }}
+                to accept your message request.
+            </p>
+
+        {% else %}
+
+            <h3>New Message Request</h3>
+
+            <p>
+                {{ other_user.username }} would like
+                to start a conversation with you.
+            </p>
+
+            <form method="post"
+                  action="{% url 'respond_message_request' conversation.id %}">
+
+                {% csrf_token %}
+
+                <button type="submit"
+                        name="decision"
+                        value="accept">
+                    Accept
+                </button>
+
+                <button type="submit"
+                        name="decision"
+                        value="reject">
+                    Decline
+                </button>
+
+            </form>
+
+        {% endif %}
+
+    {% elif conversation.status == "rejected" %}
+
+        <h3>Message Request Declined</h3>
+        <p>This conversation is currently unavailable.</p>
+
+    {% elif conversation.status == "accepted" %}
+
+        <div style="margin: 25px 0;">
+
+            {% for message in chat_messages %}
+
+                <div style="padding: 12px; margin-bottom: 10px;
+                            background: #f1f5f9; border-radius: 8px;">
+
+                    <strong>
+                        {% if message.sender_id == request.user.id %}
+                            Me
+                        {% else %}
+                            {{ message.sender.username }}
+                        {% endif %}
+                    </strong>
+
+                    <p>{{ message.body|linebreaksbr }}</p>
+
+                    <small>
+                        {{ message.created_at|date:"M d, g:i A" }}
+                    </small>
+
+                </div>
+
+            {% empty %}
+
+                <p>No messages yet. Say hello!</p>
+
+            {% endfor %}
+
+        </div>
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <textarea name="body"
+                      maxlength="2000"
+                      placeholder="Write a message..."
+                      required
+                      style="width: 100%; min-height: 80px;"></textarea>
+
+            <button type="submit">
+                Send Message
+            </button>
+
+        </form>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

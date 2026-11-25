@@ -1,0 +1,66 @@
+
+<article class="tm-notification-card
+    {% if not notification.is_read %}tm-notification-unread{% endif %}">
+
+    <div class="tm-notification-icon">
+        <i class="fa-solid fa-bell"></i>
+    </div>
+
+    <div class="tm-notification-content">
+
+        <div class="tm-notification-top">
+            <h3>
+                {% if not notification.is_read %}
+                    New Notification
+                {% else %}
+                    Notification
+                {% endif %}
+            </h3>
+
+            {% if not notification.is_read %}
+                <span class="tm-notification-new">
+                    New
+                </span>
+            {% endif %}
+        </div>
+
+        <p class="tm-notification-message">
+            {{ notification.message }}
+        </p>
+
+        <div class="tm-notification-footer">
+
+            <span class="tm-notification-time">
+                <i class="fa-regular fa-clock"></i>
+                {{ notification.created_at|date:"M d, Y" }}
+                at
+                {{ notification.created_at|date:"g:i A" }}
+            </span>
+
+            <div class="tm-notification-actions">
+
+                {% if notification.link %}
+                    <a href="{{ notification.link }}"
+                       class="tm-notification-view">
+                        View Details
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                {% endif %}
+
+                {% if not notification.is_read %}
+                    <form method="post"
+                          action="{% url 'mark_notification_read' notification.id %}">
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="tm-notification-read">
+                            <i class="fa-solid fa-check"></i>
+                            Mark as Read
+                        </button>
+                    </form>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</article>

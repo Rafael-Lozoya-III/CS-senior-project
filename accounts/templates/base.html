@@ -75,9 +75,32 @@
 
             {% endif %}
 
+        
         </nav>
 
+        
+    
+        <a href="{% url 'notification_list' %}"
+        class="tm-notification-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}"
+        aria-label="Notifications{% if unread_notification_count %}, {{ unread_notification_count }} unread{% endif %}"
+        title="Notifications">
+            <i class="fa-solid fa-bell"></i>
+            <span class="tm-notification-label">Notifications</span>
+
+            {% if unread_notification_count > 0 %}
+                <span class="tm-notification-count">
+                    {{ unread_notification_count }}
+                </span>
+            {% endif %}
+        </a>
+
+        <div class="tm-current-user">
+            <i class="fa-solid fa-circle-user"></i>
+            <span>{{ request.user.username }}</span>
+        </div>
+
         <form method="post" action="{% url 'logout' %}" class="tm-topbar-logout">
+
             {% csrf_token %}
             <button type="submit">
                 <i class="fa-solid fa-right-from-bracket"></i>

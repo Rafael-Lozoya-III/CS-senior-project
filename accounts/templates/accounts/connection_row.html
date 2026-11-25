@@ -1,0 +1,26 @@
+
+<div class="portfolio-connection-row">
+
+    <div class="portfolio-connection-avatar">
+        {{ person.username|first|upper }}
+    </div>
+
+    <div class="portfolio-connection-info">
+
+        <strong>
+            {{ person.get_full_name|default:person.username }}
+        </strong>
+
+        <small>@{{ person.username }}</small>
+
+    </div>
+
+    <a href="{% url 'student_public_profile' person.username %}"
+       class="portfolio-connection-view">
+
+        View Profile
+        <i class="fa-solid fa-arrow-right"></i>
+
+    </a>
+
+</div>

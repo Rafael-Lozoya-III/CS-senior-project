@@ -970,3 +970,44 @@
         transform: none;
     }
 }
+
+.searchable-project[hidden] {
+    display: none !important;
+}
+
+
+/* Hide filtered results and sections */
+.searchable-project[hidden],
+.searchable-student[hidden],
+.discover-projects-section[hidden],
+.discover-filter-options[hidden],
+.no-results[hidden] {
+    display: none !important;
+}
+
+/* Discover filter menu */
+.discover-filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0 24px;
+}
+
+.discover-filter-option {
+    padding: 9px 18px;
+    border: 1px solid #8b5cf6;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.discover-filter-option:hover,
+.discover-filter-option:focus-visible {
+    background: #8b5cf6;
+    color: white;
+}
+
+#discover-project-list[hidden] {
+    display: none !important;
+}

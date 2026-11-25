@@ -1,0 +1,148 @@
+
+{% extends "base.html" %}
+
+{% block title %}Notifications - Team Match{% endblock %}
+
+{% block content %}
+
+<section class="tm-notifications-page">
+
+    <!-- Page Header -->
+    <div class="tm-notifications-header">
+        <div>
+            <p class="tm-notifications-eyebrow">
+                YOUR ACTIVITY
+            </p>
+
+            <h1>Notifications</h1>
+
+            <p>
+                Stay updated on your connections, projects,
+                applications, and team activity.
+            </p>
+        </div>
+
+        <div class="tm-notifications-summary">
+            <i class="fa-solid fa-bell"></i>
+            <span>{{ unread_count }} unread</span>
+        </div>
+    </div>
+
+    <!-- Unread Notifications -->
+    <section class="tm-notification-section">
+
+        <div class="tm-notification-section-heading">
+
+            <div>
+                <h2>Unread Notifications</h2>
+                <p>Keep up with your latest activity.</p>
+            </div>
+
+            {% if unread_count %}
+                <form method="post"
+                      action="{% url 'mark_all_notifications_read' %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="tm-mark-all-read">
+                        <i class="fa-solid fa-check-double"></i>
+                        Mark All as Read
+                    </button>
+
+                </form>
+            {% endif %}
+
+        </div>
+
+        <div class="tm-notifications-list">
+
+            {% for notification in unread_notifications %}
+
+                {% include "notifications/notification_card.html" %}
+
+            {% empty %}
+
+                <div class="tm-notifications-empty">
+                    <i class="fa-regular fa-circle-check"></i>
+
+                    <h2>You're all caught up!</h2>
+
+                    <p>You don't have any unread notifications.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <!-- Previously Read Notifications -->
+    <section class="tm-notification-history">
+
+        <details class="tm-notification-history-dropdown">
+
+            <summary class="tm-notification-history-summary">
+
+                <span class="tm-notification-history-left">
+
+                    <span class="tm-notification-history-icon">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </span>
+
+                    <span class="tm-notification-history-label">
+                        <strong>Previously Read</strong>
+                        <small>View your notification history</small>
+                    </span>
+
+                </span>
+
+                <span class="tm-notification-history-right">
+
+                    <span class="tm-notification-history-count">
+                        {{ read_count }}
+                    </span>
+
+                    <i class="fa-solid fa-chevron-down
+                              tm-notification-history-chevron"></i>
+
+                </span>
+
+            </summary>
+
+            <div class="tm-notification-history-content">
+
+                <div class="tm-notifications-list">
+
+                    {% for notification in read_notifications %}
+
+                        {% include "notifications/notification_card.html" %}
+
+                    {% empty %}
+
+                        <div class="tm-notifications-empty">
+
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+
+                            <h2>No notification history</h2>
+
+                            <p>
+                                Notifications you've marked as read
+                                will appear here.
+                            </p>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </details>
+
+    </section>
+
+</section>
+
+{% endblock %}

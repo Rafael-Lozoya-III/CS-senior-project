@@ -1,0 +1,649 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+{{ student_profile.user.username }} - Team Match
+{% endblock %}
+
+{% block content %}
+
+<div class="portfolio-page">
+
+
+    <div class="portfolio-back-navigation">
+
+        {% if back_class %}
+            <a href="{{ back_class.get_absolute_url }}"
+            class="portfolio-back-link">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to {{ back_class.name }}
+            </a>
+        {% else %}
+            <a href="{% url 'discover' %}"
+            class="portfolio-back-link">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Discovery
+            </a>
+        {% endif %}
+
+    </div>
+
+
+    <!-- Profile banner -->
+    <section class="portfolio-banner">
+        <div class="portfolio-banner-decoration portfolio-decoration-one"></div>
+        <div class="portfolio-banner-decoration portfolio-decoration-two"></div>
+
+        <div class="portfolio-banner-content">
+            <span class="portfolio-eyebrow">
+                ✦ STUDENT PORTFOLIO
+            </span>
+
+            <h1>Meet your next<br>
+                <span>teammate.</span>
+            </h1>
+
+            <p>
+                Get to know their experience, skills,
+                and the projects they're working on.
+            </p>
+        </div>
+
+        <div class="portfolio-banner-symbol" aria-hidden="true">
+            <span>✦</span>
+        </div>
+    </section>
+
+    <!-- Student identity -->
+    <section class="portfolio-identity-card">
+
+        <div class="portfolio-identity-left">
+
+            <div class="portfolio-avatar">
+                {% if student_profile.user.first_name %}
+                    {{ student_profile.user.first_name|first|upper }}
+                {% endif %}
+                {% if student_profile.user.last_name %}
+                    {{ student_profile.user.last_name|first|upper }}
+                {% endif %}
+                {% if not student_profile.user.first_name and not student_profile.user.last_name %}
+                    {{ student_profile.user.username|first|upper }}
+                {% endif %}
+            </div>
+
+            <div class="portfolio-identity-details">
+                <span class="portfolio-student-label">
+                    STUDENT PROFILE
+                </span>
+
+                <h2>
+                    {{ student_profile.user.get_full_name|default:student_profile.user.username }}
+                </h2>
+
+                <p>
+                    <span class="portfolio-status-dot"></span>
+                    {{ student_profile.get_grade_level_display }}
+                    · UTRGV Student
+                </p>
+                <p>
+                    @{{ student_profile.user.username }}
+
+                    {% if follows_you %}
+                        <span class="portfolio-follows-you">
+                            Follows you
+                        </span>
+                    {% endif %}
+                </p>
+                
+            <div class="portfolio-connection-stats">
+
+                <button type="button"
+                        class="portfolio-connection-trigger"
+                        data-connection-tab="followers">
+                    <strong>{{ follower_count }}</strong>
+                    Followers
+                </button>
+
+                <button type="button"
+                        class="portfolio-connection-trigger"
+                        data-connection-tab="following">
+                    <strong>{{ following_count }}</strong>
+                    Following
+                </button>
+
+                <button type="button"
+                        class="portfolio-connection-trigger"
+                        data-connection-tab="friends">
+                    <strong>{{ friend_count }}</strong>
+                    Friends
+                </button>
+
+            </div>
+
+            </div>
+        </div>
+
+        
+<div class="portfolio-social-actions">
+
+
+    {% if request.user != student_profile.user %}
+
+        {% if is_following %}
+
+            <details class="portfolio-social-menu">
+
+                <summary class="portfolio-social-btn">
+                    <i class="fa-solid fa-check"></i>
+                    Following
+                    <i class="fa-solid fa-chevron-down"></i>
+                </summary>
+
+                <form method="post"
+                    class="portfolio-social-dropdown"
+                    action="{% url 'unfollow_student' student_profile.user.username %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="social-danger">
+                        <i class="fa-solid fa-user-minus"></i>
+                        Unfollow
+                    </button>
+
+                </form>
+
+            </details>
+
+        {% else %}
+
+            <form method="post"
+                action="{% url 'follow_student' student_profile.user.username %}">
+
+                {% csrf_token %}
+
+                
+            <button type="submit"
+                    class="portfolio-social-btn social-primary">
+
+                {% if follows_you %}
+                    <i class="fa-solid fa-user-plus"></i>
+                    Follow Back
+                {% else %}
+                    <i class="fa-solid fa-plus"></i>
+                    Follow
+                {% endif %}
+
+            </button>
+
+
+            </form>
+
+        {% endif %}
+
+    {% endif %}
+
+    {% if request.user == student_profile.user %}
+
+        <a href="{% url 'edit_profile' %}"
+           class="portfolio-edit-button">
+            ✎ Edit Profile
+        </a>    
+        
+
+    {% elif friend_status == "none" %}
+
+        <form method="post"
+              action="{% url 'send_friend_request' student_profile.user.username %}">
+            {% csrf_token %}
+
+            <button type="submit" class="portfolio-social-btn">
+                <i class="fa-solid fa-user-plus"></i>
+                Add Friend
+            </button>
+        </form>
+
+    {% elif friend_status == "sent" %}
+
+        <details class="portfolio-social-menu">
+            <summary class="portfolio-social-btn">
+                <i class="fa-regular fa-clock"></i>
+                Request Sent
+                <i class="fa-solid fa-chevron-down"></i>
+            </summary>
+
+            <form method="post"
+                  class="portfolio-social-dropdown"
+                  action="{% url 'cancel_friend_request' student_profile.user.username %}">
+                {% csrf_token %}
+
+                <button type="submit" class="social-danger">
+                    <i class="fa-solid fa-xmark"></i>
+                    Cancel Request
+                </button>
+            </form>
+        </details>
+
+    {% elif friend_status == "received" %}
+
+        <form method="post"
+              action="{% url 'respond_friend_request' friend_request.id %}">
+            {% csrf_token %}
+
+            <button type="submit"
+                    name="decision"
+                    value="accept"
+                    class="portfolio-social-btn social-primary">
+                <i class="fa-solid fa-check"></i>
+                Accept
+            </button>
+
+            <button type="submit"
+                    name="decision"
+                    value="reject"
+                    class="portfolio-social-btn">
+                Decline
+            </button>
+        </form>
+
+    {% elif friend_status == "friends" %}
+
+        <details class="portfolio-social-menu">
+            <summary class="portfolio-social-btn">
+                <i class="fa-solid fa-user-check"></i>
+                Friends
+                <i class="fa-solid fa-chevron-down"></i>
+            </summary>
+
+            <form method="post"
+                  class="portfolio-social-dropdown"
+                  action="{% url 'remove_friend' student_profile.user.username %}"
+                  onsubmit="return confirm('Are you sure you want to remove this friend?');">
+                {% csrf_token %}
+
+                <button type="submit" class="social-danger">
+                    <i class="fa-solid fa-user-minus"></i>
+                    Remove Friend
+                </button>
+            </form>
+        </details>
+
+    {% elif friend_status == "rejected" %}
+
+        <button type="button"
+                class="portfolio-social-btn"
+                title="You can send another friend request in a few seconds."
+                disabled>
+            <i class="fa-regular fa-clock"></i>
+            Try Again Later
+        </button>
+        
+
+    {% endif %}
+
+
+    {% if request.user != student_profile.user %}
+
+        <form method="post"
+            action="{% url 'start_conversation' student_profile.user.username %}">
+
+            {% csrf_token %}
+
+            <button type="submit"
+                    class="portfolio-social-btn">
+
+                <i class="fa-regular fa-comment-dots"></i>
+                Message
+
+            </button>
+
+        </form>
+
+    {% endif %}
+
+
+</div>
+
+
+    </section>
+
+    <!-- Portfolio content -->
+    <div class="portfolio-content-grid">
+
+        <div class="portfolio-main-column">
+
+            <!-- About -->
+            <section class="portfolio-panel portfolio-about-panel">
+
+                <div class="portfolio-panel-heading">
+                    <div class="portfolio-panel-icon portfolio-icon-purple">✦</div>
+                    <div>
+                        <span class="portfolio-panel-eyebrow">
+                            GET TO KNOW ME
+                        </span>
+                        <h3>About Me</h3>
+                    </div>
+                </div>
+
+                {% if student_profile.experience %}
+                    <p class="portfolio-about-text">
+                        {{ student_profile.experience|linebreaksbr }}
+                    </p>
+                {% else %}
+                    <div class="portfolio-empty-message">
+                        <p>This student hasn't added an introduction yet.</p>
+                    </div>
+                {% endif %}
+
+            </section>
+
+            <!-- Skills -->
+            <section class="portfolio-panel">
+
+                <div class="portfolio-panel-heading">
+                    <div class="portfolio-panel-icon portfolio-icon-blue">◈</div>
+                    <div>
+                        <span class="portfolio-panel-eyebrow">
+                            WHAT I BRING TO THE TABLE
+                        </span>
+                        <h3>Skills</h3>
+                    </div>
+                </div>
+
+                <div class="portfolio-skills-list">
+
+                    {% for student_skill in skill_levels %}
+
+                        <div class="portfolio-skill-item">
+                            <div class="portfolio-skill-symbol">
+                                {{ student_skill.skill.name|first|upper }}
+                            </div>
+
+                            <div class="portfolio-skill-details">
+                                <strong>{{ student_skill.skill.name }}</strong>
+                                <span>Skill & expertise</span>
+                            </div>
+
+                            <span class="portfolio-skill-level">
+                                {{ student_skill.get_level_display }}
+                            </span>
+                        </div>
+
+                    {% empty %}
+                        <div class="portfolio-empty-message">
+                            <p>No skills have been added yet.</p>
+                        </div>
+                    {% endfor %}
+
+                </div>
+            </section>
+
+            <!-- Independent projects -->
+            <section class="portfolio-panel">
+
+                <div class="portfolio-panel-heading">
+                    <div class="portfolio-panel-icon portfolio-icon-purple">✦</div>
+                    <div>
+                        <span class="portfolio-panel-eyebrow">
+                            THINGS I'M BUILDING
+                        </span>
+                        <h3>Projects</h3>
+                    </div>
+                </div>
+
+                {% for project in projects %}
+                    <div class="portfolio-skill-item">
+                        <div class="portfolio-skill-details">
+                            <strong>{{ project.title }}</strong>
+                            <span>{{ project.description|truncatewords:25 }}</span>
+                        </div>
+
+                        <a href="{% url 'project_detail' project.id %}">
+                            View →
+                        </a>
+                    </div>
+                {% empty %}
+                    <div class="portfolio-empty-message">
+                        <p>No independent projects to display yet.</p>
+                    </div>
+                {% endfor %}
+
+            </section>
+
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="portfolio-side-column">
+
+            <section class="portfolio-panel">
+
+                <div class="portfolio-panel-heading">
+                    <div class="portfolio-panel-icon portfolio-icon-pink">♡</div>
+                    <div>
+                        <span class="portfolio-panel-eyebrow">
+                            THINGS THAT INSPIRE ME
+                        </span>
+                        <h3>Interests</h3>
+                    </div>
+                </div>
+
+                <div class="portfolio-interests-list">
+
+                    {% for interest in student_profile.interests.all %}
+                        <span class="portfolio-interest-pill">
+                            ✧ {{ interest.name }}
+                        </span>
+                    {% empty %}
+                        <div class="portfolio-empty-message">
+                            <p>No interests have been added yet.</p>
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+            <section class="portfolio-cta-panel">
+                <span class="portfolio-cta-symbol">✦</span>
+
+                <h3>Find your next collaboration.</h3>
+
+                <p>
+                    Explore projects and connect with students
+                    who share your interests.
+                </p>
+
+                <a href="{% url 'discover' %}"
+                   class="portfolio-discover-button">
+                    Explore Projects →
+                </a>
+            </section>
+
+        </aside>
+
+    </div>
+
+</div>
+
+
+<!-- Student Connections Modal -->
+
+<dialog class="portfolio-connections-modal"
+        id="connectionsModal"
+        aria-labelledby="connectionsTitle">
+
+    <div class="portfolio-connections-header">
+
+        <div>
+            <h2 id="connectionsTitle">Connections</h2>
+            <p>@{{ student_profile.user.username }}</p>
+        </div>
+
+        <button type="button"
+                class="portfolio-connections-close"
+                id="closeConnectionsModal"
+                aria-label="Close connections">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+    </div>
+
+    <div class="portfolio-connections-tabs">
+
+        <button type="button" data-tab="followers">
+            Followers ({{ follower_count }})
+        </button>
+
+        <button type="button" data-tab="following">
+            Following ({{ following_count }})
+        </button>
+
+        <button type="button" data-tab="friends">
+            Friends ({{ friend_count }})
+        </button>
+
+    </div>
+
+    <div class="portfolio-connections-content">
+
+        <!-- Followers -->
+
+        <div data-panel="followers">
+
+            {% for connection in followers %}
+
+                {% include "accounts/connection_row.html" with person=connection.follower %}
+
+            {% empty %}
+
+                <div class="portfolio-connections-empty">
+                    <i class="fa-solid fa-users"></i>
+                    <h3>No followers yet</h3>
+                    <p>Followers will appear here.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- Following -->
+
+        <div data-panel="following" hidden>
+
+            {% for connection in following %}
+
+                {% include "accounts/connection_row.html" with person=connection.following %}
+
+            {% empty %}
+
+                <div class="portfolio-connections-empty">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <h3>Not following anyone yet</h3>
+                    <p>Students being followed will appear here.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- Friends -->
+
+        <div data-panel="friends" hidden>
+
+            {% for person in friend_users %}
+
+                {% include "accounts/connection_row.html" with person=person %}
+
+            {% empty %}
+
+                <div class="portfolio-connections-empty">
+                    <i class="fa-solid fa-user-group"></i>
+                    <h3>No friends yet</h3>
+                    <p>Accepted friendships will appear here.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</dialog>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modal = document.getElementById("connectionsModal");
+    const closeButton = document.getElementById("closeConnectionsModal");
+
+    const triggers = document.querySelectorAll(
+        "[data-connection-tab]"
+    );
+
+    const tabs = modal.querySelectorAll("[data-tab]");
+    const panels = modal.querySelectorAll("[data-panel]");
+
+    function selectTab(tabName) {
+
+        tabs.forEach(tab => {
+            const active = tab.dataset.tab === tabName;
+
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-pressed", String(active));
+        });
+
+        panels.forEach(panel => {
+            panel.hidden = panel.dataset.panel !== tabName;
+        });
+
+    }
+
+    triggers.forEach(trigger => {
+
+        trigger.addEventListener("click", function () {
+
+            selectTab(trigger.dataset.connectionTab);
+            modal.showModal();
+
+        });
+
+    });
+
+    tabs.forEach(tab => {
+
+        tab.addEventListener("click", function () {
+
+            selectTab(tab.dataset.tab);
+
+        });
+
+    });
+
+    closeButton.addEventListener("click", function () {
+        modal.close();
+    });
+
+    modal.addEventListener("click", function (event) {
+
+        if (event.target === modal) {
+
+            const rect = modal.getBoundingClientRect();
+
+            if (
+                event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom
+            ) {
+                modal.close();
+            }
+
+        }
+
+    });
+
+});
+</script>
+
+
+{% endblock %}

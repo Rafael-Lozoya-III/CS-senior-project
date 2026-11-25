@@ -6,12 +6,25 @@
 <div class="team-detail-page">
 
     <!-- Back to Classroom -->
-    <div class="team-detail-back">
+    
+<!-- Back Navigation -->
+<div class="team-detail-back">
+
+    {% if request.GET.from == "my_teams" %}
+        <a href="{% url 'my_teams' %}">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to My Teams
+        </a>
+
+    {% else %}
         <a href="{{ class_group.get_absolute_url }}">
             <i class="fa-solid fa-arrow-left"></i>
             Back to {{ class_group.name }}
         </a>
-    </div>
+    {% endif %}
+
+</div>
+
 
     <!-- Team Header -->
     <section class="team-detail-header">

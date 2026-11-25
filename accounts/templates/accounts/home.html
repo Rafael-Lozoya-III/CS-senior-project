@@ -43,7 +43,7 @@
 
             {% for project in created_projects %}
                 <a class="tm-home-item"
-                   href="{% url 'project_detail' project.id %}">
+                   href="{% url 'project_detail' project.id %}?from=home">
                     <strong>{{ project.title }}</strong>
                     <span>Created by you</span>
                 </a>
@@ -51,7 +51,7 @@
 
             {% for project in joined_projects %}
                 <a class="tm-home-item"
-                   href="{% url 'project_detail' project.id %}">
+                   href="{% url 'project_detail' project.id %}?from=home">
                     <strong>{{ project.title }}</strong>
                     <span>Joined project</span>
                 </a>

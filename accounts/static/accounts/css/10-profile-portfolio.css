@@ -518,3 +518,343 @@
         transition: none;
     }
 }
+
+
+/* Public profile back navigation */
+
+.portfolio-back-navigation {
+    margin-bottom: 18px;
+}
+
+.portfolio-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.portfolio-back-link:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+
+/* ==========================================
+   STUDENT PROFILE — SOCIAL ACTIONS
+   ========================================== */
+
+.portfolio-social-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.portfolio-social-actions form {
+    margin: 0;
+}
+
+.portfolio-social-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.portfolio-social-btn:hover {
+    background: #f1f5f9;
+}
+
+.portfolio-social-btn.social-primary {
+    background: #6366f1;
+    border-color: #6366f1;
+    color: #fff;
+}
+
+.portfolio-social-btn.social-primary:hover {
+    background: #4f46e5;
+}
+
+.portfolio-social-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.portfolio-social-menu {
+    position: relative;
+}
+
+.portfolio-social-menu summary {
+    list-style: none;
+}
+
+.portfolio-social-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.portfolio-social-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 175px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    z-index: 20;
+}
+
+.social-danger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.social-danger:hover {
+    background: #fef2f2;
+}
+
+/* Student connection statistics */
+
+.portfolio-connection-stats {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 12px;
+}
+
+.portfolio-connection-stats span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.portfolio-connection-stats strong {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+
+/* ==========================================
+   STUDENT CONNECTIONS
+   ========================================== */
+
+.portfolio-connection-trigger {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.portfolio-connection-trigger:hover {
+    color: #6366f1;
+    text-decoration: underline;
+}
+
+/* Connections modal */
+
+.portfolio-connections-modal {
+    width: min(480px, calc(100% - 32px));
+    max-height: 80vh;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
+}
+
+.portfolio-connections-modal::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(3px);
+}
+
+.portfolio-connections-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px;
+}
+
+.portfolio-connections-header h2 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.portfolio-connections-header p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.portfolio-connections-close {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.portfolio-connections-close:hover {
+    background: #e2e8f0;
+}
+
+/* Tabs */
+
+.portfolio-connections-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 0 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.portfolio-connections-tabs button {
+    flex: 1;
+    padding: 12px 5px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.portfolio-connections-tabs button.active {
+    border-bottom-color: #6366f1;
+    color: #6366f1;
+}
+
+/* Connection list */
+
+.portfolio-connections-content {
+    padding: 8px 20px 20px;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.portfolio-connections-content [hidden] {
+    display: none !important;
+}
+
+.portfolio-connection-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.portfolio-connection-row:last-child {
+    border-bottom: none;
+}
+
+.portfolio-connection-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #eef2ff;
+    color: #6366f1;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.portfolio-connection-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+.portfolio-connection-info strong {
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.portfolio-connection-info small {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.portfolio-connection-view {
+    color: #6366f1;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.portfolio-connection-view:hover {
+    text-decoration: underline;
+}
+
+/* Empty state */
+
+.portfolio-connections-empty {
+    padding: 35px 15px;
+    text-align: center;
+    color: #64748b;
+}
+
+.portfolio-connections-empty i {
+    font-size: 28px;
+    color: #818cf8;
+}
+
+.portfolio-connections-empty h3 {
+    margin: 14px 0 6px;
+    font-size: 15px;
+    color: #334155;
+}
+
+.portfolio-connections-empty p {
+    font-size: 13px;
+}
+
+.portfolio-follows-you {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    margin-top: 6px;
+    border-radius: 5px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+}

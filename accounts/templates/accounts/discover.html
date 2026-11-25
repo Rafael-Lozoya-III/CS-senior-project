@@ -85,7 +85,7 @@
                 </span>
 
                 <h2 class="section-title">
-                    Discover Projects
+                    Discover Projects & Students
                 </h2>
 
                 <p>
@@ -93,27 +93,49 @@
                 </p>
             </div>
 
-            <span class="project-total">
+            <span id="project-result-count" class="project-total">
                 {{ projects|length }} projects
             </span>
         </div>
 
+        
         <div class="discover-tools">
             <input
                 id="project-search"
                 class="search-input"
                 type="search"
-                placeholder="Search by project, course, or skill"
+                placeholder="Search projects, students, or skills..."
                 autocomplete="off"
-                aria-label="Search projects"
+                aria-label="Search projects and students"
             >
 
-            <button class="filter-button" type="button">
-                Filter
+            <button
+                id="discover-filter-button"
+                class="filter-button"
+                type="button"
+                aria-expanded="false"
+                aria-controls="discover-filter-options"
+            >
+                Filter: All
             </button>
         </div>
 
-        <div class="project-list">
+        <div id="discover-filter-options" class="discover-filter-options" hidden>
+            <button type="button" class="discover-filter-option" data-filter="all">
+                All
+            </button>
+
+            <button type="button" class="discover-filter-option" data-filter="projects">
+                Projects
+            </button>
+
+            <button type="button" class="discover-filter-option" data-filter="students">
+                Students
+            </button>
+        </div>
+
+
+        <div id="discover-project-list" class="project-list">
 
             {% for project in projects %}
 
@@ -143,7 +165,11 @@
 
                     <div class="tags">
                         <span class="tag">
-                            ✦ Created by {{ project.creator.username }}
+                            ✦ Created by
+                            <a href="{% url 'student_public_profile' project.creator.username %}"
+                            class="project-creator-link">
+                                {{ project.creator.get_full_name|default:project.creator.username }}
+                            </a>
                         </span>
                     </div>
 
@@ -187,6 +213,106 @@
         </p>
 
     </section>
+
+
+    <!-- Student discovery -->
+    <section id="discover-students" class="discover-projects-section">
+
+        <div class="discover-section-header">
+            <div>
+                <span class="discover-eyebrow">
+                    FIND YOUR TEAMMATES
+                </span>
+
+                <h2 class="section-title">
+                    Discover Students
+                </h2>
+
+                <p>
+                    Find students with skills and interests
+                    that match your project.
+                </p>
+            </div>
+
+            <span id="student-result-count" class="project-total">
+                {{ students|length }} students
+            </span>
+        </div>
+
+        <div class="project-list">
+
+            {% for student in students %}
+
+            <article class="project-card searchable-student">
+
+                <div class="project-card-header">
+                    <div>
+                        <span class="project-category">
+                            Student Profile
+                        </span>
+
+                        <h2>
+                            {{ student.user.get_full_name|default:student.user.username }}
+                        </h2>
+
+                        <p>@{{ student.user.username }}</p>
+                    </div>
+                </div>
+
+                {% if student.experience %}
+                <p class="project-description">
+                    {{ student.experience|truncatewords:30 }}
+                </p>
+                {% endif %}
+
+                <div class="tags">
+
+                    {% for student_skill in student.studentskill_set.all %}
+                    <span class="tag">
+                        {{ student_skill.skill.name }}
+                    </span>
+                    {% endfor %}
+
+                    {% for interest in student.interests.all %}
+                    <span class="tag">
+                        {{ interest.name }}
+                    </span>
+                    {% endfor %}
+
+                </div>
+
+                <div class="project-footer">
+                    <span class="project-availability">
+                        Find your next teammate
+                    </span>
+
+                    <a
+                        href="{% url 'student_public_profile' student.user.username %}"
+                        class="project-link"
+                    >
+                        View Profile &rarr;
+                    </a>
+                </div>
+
+            </article>
+
+            {% empty %}
+
+            <div class="discover-empty">
+                <h3>No student profiles yet.</h3>
+                <p>Student profiles will appear here once created.</p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <p id="no-student-results" class="no-results" hidden>
+            No students match your search.
+        </p>
+
+    </section>
+
 
     <!-- Closing section -->
     <section class="discover-bottom-banner">

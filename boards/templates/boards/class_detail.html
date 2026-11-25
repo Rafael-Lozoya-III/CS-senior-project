@@ -85,10 +85,10 @@
                             </div>
 
                             <div class="classroom-student-info">
-                                <strong>
-                                    {{ student.get_full_name|default:student.username }}
-                                </strong>
-
+                                <a href="{% url 'student_public_profile' student.username %}?from=classroom&amp;class_slug={{ class_group.slug|urlencode }}"
+                                   class="classroom-student-profile-link">
+                                    <strong>{{ student.get_full_name|default:student.username }}</strong>
+                                </a>
                                 <small>@{{ student.username }}</small>
                             </div>
 
@@ -113,6 +113,80 @@
 
     </section>
 
+    <!-- Classroom Project Discovery -->
+    <section class="classroom-projects-section">
+
+        <div class="classroom-section-heading">
+            <span class="classroom-section-icon">
+                <i class="fa-solid fa-folder-open"></i>
+            </span>
+
+            <div>
+                <h2>Class Projects — Find a Team</h2>
+                <p>
+                    Explore projects created by your classmates
+                    and find a team to collaborate with.
+                </p>
+            </div>
+        </div>
+
+        <div class="classroom-projects-grid">
+
+            {% for project in class_projects %}
+
+                <article class="classroom-project-card">
+
+                    <span class="classroom-project-label">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        Class Project
+                    </span>
+
+                    <h3>{{ project.title }}</h3>
+
+                    <p class="classroom-project-description">
+                        {{ project.description|truncatewords:30 }}
+                    </p>
+
+                    <div class="classroom-project-meta">
+                        <span>
+                            <i class="fa-solid fa-user"></i>
+                            Created by {{ project.creator.username }}
+                        </span>
+
+                        <span>
+                            <i class="fa-solid fa-users"></i>
+                            Up to {{ project.max_members }} members
+                        </span>
+                    </div>
+
+                    <a href="{% url 'project_detail' project.id %}"
+                    class="classroom-project-button">
+                        View Project &amp; Apply
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+
+                </article>
+
+            {% empty %}
+
+                <div class="classroom-empty-state">
+                    <span class="classroom-empty-icon">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </span>
+
+                    <h3>No class projects yet</h3>
+
+                    <p>
+                        Projects created for this classroom
+                        will appear here.
+                    </p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
 
    
     <!-- Class Teams -->

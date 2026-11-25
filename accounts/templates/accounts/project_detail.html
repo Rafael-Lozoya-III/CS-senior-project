@@ -5,9 +5,23 @@
 
 {% block content %}
 
-<a href="{% url 'discover' %}" class="back-link">
-    ← Back to Discovery
-</a>
+
+{% if back_source == "home" %}
+    <a href="{% url 'home' %}" class="back-link">
+        ← Back to Home
+    </a>
+
+{% elif back_source == "my_teams" %}
+    <a href="{% url 'my_teams' %}" class="back-link">
+        ← Back to My Teams
+    </a>
+
+{% else %}
+    <a href="{% url 'discover' %}" class="back-link">
+        ← Back to Discovery
+    </a>
+{% endif %}
+
 
 <section class="project-detail-card">
 
@@ -44,10 +58,29 @@
 
         <div class="tags">
             <span class="tag">
-                {{ project.creator.username }}
+                <a href="{% url 'student_public_profile' project.creator.username %}"
+                class="project-creator-link">
+                    {{ project.creator.get_full_name|default:project.creator.username }}
+                </a>
             </span>
         </div>
-    </div>
+
+    
+        {% if project.creator_id == request.user.id %}
+            <form
+                method="POST"
+                action="{% url 'delete_project' project.id %}"
+                onsubmit="return confirm('Are you sure you want to permanently delete this project? This cannot be undone.');"
+            >
+                {% csrf_token %}
+
+                <button type="submit" class="tm-delete-project-btn">
+                    <i class="fas fa-trash-alt"></i>
+                    Delete Project
+                </button>
+            </form>
+        {% endif %}
+
 
     <!-- Team Members: Visible to Everyone -->
     <div class="project-detail-section">
@@ -57,12 +90,19 @@
 
         <div class="tags">
             <span class="tag">
-                {{ project.creator.username }} (Creator)
+                <a href="{% url 'student_public_profile' project.creator.username %}"
+                    class="project-creator-link">
+                    {{ project.creator.username }}
+                </a>
+                (Creator)
             </span>
 
             {% for member in accepted_members %}
                 <span class="tag">
-                    {{ member.applicant.username }}
+                    <a href="{% url 'student_public_profile' member.applicant.username %}"
+                        class="project-creator-link">
+                        {{ member.applicant.username }}
+                    </a>
                 </span>
             {% endfor %}
         </div>
@@ -84,6 +124,11 @@
                     <span class="tag">
                         {{ application.applicant.username }}
                     </span>
+
+                    <a href="{% url 'student_public_profile' application.applicant.username %}"
+                    class="project-applicant-profile-link">
+                        View Student Profile →
+                    </a>
 
                     <form
                         class="project-application-actions"
@@ -139,11 +184,28 @@
                     You're a Team Member
                 </button>
 
-            {% else %}
+            
+        {% elif user_application.status == "rejected" %}
+
+            {% if member_count >= project.max_members %}
                 <button type="button" class="apply-button" disabled>
-                    Application Rejected
+                    Project Full
                 </button>
+            {% else %}
+                <form
+                    method="post"
+                    action="{% url 'apply_to_project' project.id %}"
+                >
+                    {% csrf_token %}
+
+                    <button type="submit" class="apply-button">
+                        Reapply to Join
+                    </button>
+                </form>
             {% endif %}
+
+        {% endif %}
+
 
         {% elif member_count >= project.max_members %}
             <button type="button" class="apply-button" disabled>

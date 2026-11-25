@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Max, Count
+from accounts.models import Project
 
 from .models import Class, ClassRosterEntry, Team, Thread, Post
 from .forms import ThreadForm, PostForm
@@ -17,9 +18,12 @@ def _can_access_class(user, class_group):
 
 
 def _can_access_team(user, team):
+    if user == team.class_group.teacher:
+        return True
+
     return (
-        user == team.class_group.teacher
-        or team.members.filter(id=user.id).exists()
+        team.class_group.members.filter(id=user.id).exists()
+        and team.members.filter(id=user.id).exists()
     )
 
 
@@ -29,9 +33,13 @@ def board_list(request):
     my_classes = Class.objects.filter(
         Q(teacher=request.user) | Q(members=request.user)
     ).distinct()
-
+    
     my_teams = Team.objects.filter(
-        Q(members=request.user) | Q(class_group__teacher=request.user)
+        Q(
+            members=request.user,
+            class_group__members=request.user
+        )
+        | Q(class_group__teacher=request.user)
     ).distinct()
 
     return render(request, 'boards/board_list.html', {
@@ -120,6 +128,13 @@ def class_detail(request, slug):
         messages.error(request, "You don't have access to that class.")
         return redirect('board_list')
 
+    class_projects = Project.objects.filter(
+        class_group=class_group
+    ).select_related(
+        "creator",
+        "team"
+    ).order_by("-created_at")
+
     # Class discussions only; team discussions stay in team pages.
     threads = class_group.threads.filter(
         team__isnull=True
@@ -133,6 +148,7 @@ def class_detail(request, slug):
         'threads': threads,
         'teams': class_group.teams.all(),
         'thread_form': ThreadForm(),
+        'class_projects': class_projects,
     })
 
 

@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User
+from django.conf import settings
 from django.db import models
 
 
@@ -180,3 +181,195 @@ class CalendarEvent(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.date}"
+
+
+    
+class ProjectChatMessage(models.Model):
+    """A message sent in a project's private group chat."""
+
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="chat_messages",
+    )
+
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="project_chat_messages",
+    )
+
+    body = models.TextField(max_length=2000)
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.sender.username} - {self.project.title}"
+
+
+
+class FriendRequest(models.Model):
+    """A friend request between two students."""
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("accepted", "Accepted"),
+        ("rejected", "Rejected"),
+    ]
+
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="sent_friend_requests",
+    )
+
+    recipient = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="received_friend_requests",
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default="pending",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sender", "recipient"],
+                name="unique_friend_request",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.sender.username} → "
+            f"{self.recipient.username} ({self.status})"
+        )
+
+
+class Follow(models.Model):
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="following_connections",
+    )
+
+    following = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="follower_connections",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["follower", "following"],
+                name="unique_student_follow",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.follower.username} follows "
+            f"{self.following.username}"
+        )
+
+
+class PrivateConversation(models.Model):
+    """A private conversation between two students."""
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("accepted", "Accepted"),
+        ("rejected", "Rejected"),
+    ]
+
+    participant_one = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="private_conversations_one",
+    )
+
+    participant_two = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="private_conversations_two",
+    )
+
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="requested_conversations",
+    )
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default="pending",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["participant_one", "participant_two"],
+                name="unique_private_conversation",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.participant_one.username} - "
+            f"{self.participant_two.username}"
+        )
+
+
+class PrivateMessage(models.Model):
+    """An individual message in a private conversation."""
+
+    conversation = models.ForeignKey(
+        PrivateConversation,
+        on_delete=models.CASCADE,
+        related_name="chat_messages",
+    )
+
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_private_messages",
+    )
+
+    body = models.TextField(max_length=2000)
+
+    is_read = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.sender.username}: {self.body[:50]}"
+
+    

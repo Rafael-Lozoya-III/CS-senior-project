@@ -70,6 +70,12 @@ urlpatterns = [
     ),
 
     path(
+        "students/<str:username>/",
+        views.student_public_profile,
+        name="student_public_profile",
+    ),
+
+    path(
         "professor/classes/",
         views.professor_classes,
         name="professor_classes",
@@ -115,6 +121,12 @@ urlpatterns = [
         "projects/<str:project_id>/apply/",
         views.apply_to_project,
         name="apply_to_project",
+    ),
+
+    path(
+        "projects/<str:project_id>/chat/",
+        views.project_chat,
+        name="project_chat",
     ),
 
     path(

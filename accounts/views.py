@@ -9,10 +9,17 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.http import request
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.utils import timezone
+from notifications.models import Notification
+from django.db.models import Q
+from .models import FriendRequest
+from datetime import timedelta
+from .models import Follow
+from .models import PrivateConversation, PrivateMessage
 
 from boards.models import Class, ClassRosterEntry, Team
 
@@ -23,10 +30,12 @@ from .forms import (
     ProjectForm,
     CalendarEventForm,
 )
+
 from .models import (
     StudentProfile,
     Project,
     ProjectApplication,
+    ProjectChatMessage,
     CalendarEvent,
 )
 
@@ -42,6 +51,140 @@ def profile(request):
         request,
         "accounts/profile.html",
         {"student_profile": student_profile},
+    )
+
+
+@login_required
+def student_public_profile(request, username):
+    student_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    skill_levels = student_profile.studentskill_set.all()
+
+    projects = Project.objects.filter(
+        creator=student_profile.user,
+        class_group__isnull=True,
+    ).order_by("-created_at")
+
+    # Determine where the user opened the profile.
+    back_source = request.GET.get("from", "discover")
+    back_class = None
+
+    if back_source == "classroom":
+        class_slug = request.GET.get("class_slug")
+
+        if class_slug:
+            classroom = Class.objects.filter(
+                slug=class_slug
+            ).first()
+
+            if classroom:
+                viewer_allowed = (
+                    classroom.teacher_id == request.user.id
+                    or classroom.members.filter(
+                        pk=request.user.pk
+                    ).exists()
+                )
+
+                student_enrolled = classroom.members.filter(
+                    pk=student_profile.user_id
+                ).exists()
+
+                if viewer_allowed and student_enrolled:
+                    back_class = classroom
+
+    friend_request = None
+    friend_status = "none"
+
+    if request.user != student_profile.user:
+        friend_request = FriendRequest.objects.filter(
+            Q(
+                sender=request.user,
+                recipient=student_profile.user,
+            )
+            | Q(
+                sender=student_profile.user,
+                recipient=request.user,
+            )
+        ).first()
+
+        if friend_request:
+            if friend_request.status == "accepted":
+                friend_status = "friends"
+
+            elif friend_request.status == "pending":
+                if friend_request.sender_id == request.user.id:
+                    friend_status = "sent"
+                else:
+                    friend_status = "received"
+
+            elif friend_request.status == "rejected":
+                cooldown = friend_request.updated_at + timedelta(seconds=25)
+
+                if timezone.now() >= cooldown:
+                    friend_status = "none"
+                else:
+                    friend_status = "rejected"
+
+    
+    followers = Follow.objects.filter(
+        following=student_profile.user,
+    ).order_by("-created_at")
+
+    following = Follow.objects.filter(
+        follower=student_profile.user,
+    ).order_by("-created_at")
+
+    friendships = FriendRequest.objects.filter(
+        Q(sender=student_profile.user)
+        | Q(recipient=student_profile.user),
+        status="accepted",
+    ).order_by("-updated_at")
+
+    follower_count = followers.count()
+    following_count = following.count()
+    friend_count = friendships.count()
+
+    is_following = Follow.objects.filter(
+        follower=request.user,
+        following=student_profile.user,
+    ).exists()
+
+    follows_you = Follow.objects.filter(
+        follower=student_profile.user,
+        following=request.user,
+    ).exists()
+
+    friend_users = []
+
+    for friendship in friendships:
+        if friendship.sender_id == student_profile.user_id:
+            friend_users.append(friendship.recipient)
+        else:
+            friend_users.append(friendship.sender)
+
+
+    return render(
+        request,
+        "accounts/student_public_profile.html",
+        {
+            "student_profile": student_profile,
+            "skill_levels": skill_levels,
+            "projects": projects,
+            "back_class": back_class,
+            "friend_request": friend_request,
+            "friend_status": friend_status,
+            "follower_count": follower_count,
+            "following_count": following_count,
+            "is_following": is_following,
+            "followers": followers,
+            "following": following,
+            "friend_count": friend_count,
+            "friend_users": friend_users,
+            "follows_you": follows_you,
+        },
     )
 
 
@@ -76,18 +219,29 @@ def edit_profile(request):
     )
 
 
+
 @login_required
 def discover(request):
-    projects = Project.objects.select_related(
+    projects = Project.objects.filter(
+        class_group__isnull=True
+    ).select_related(
         "creator",
         "class_group",
     ).order_by("-created_at")
 
+    students = StudentProfile.objects.all().order_by(
+        "user__username"
+    )
+
     return render(
         request,
         "accounts/discover.html",
-        {"projects": projects},
+        {
+            "projects": projects,
+            "students": students,
+        },
     )
+
 
 
 @login_required
@@ -146,6 +300,11 @@ def project_detail(request, project_id):
             applicant=request.user
         ).first()
 
+    back_source = request.GET.get("from", "discover")
+
+    if back_source not in ("home", "discover", "my_teams"):
+        back_source = "discover"
+
     return render(
         request,
         "accounts/project_detail.html",
@@ -155,6 +314,7 @@ def project_detail(request, project_id):
             "accepted_members": accepted_members,
             "member_count": member_count,
             "user_application": user_application,
+            "back_source": back_source,
         },
     )
 
@@ -493,6 +653,7 @@ def create_class(request):
     )
 
 
+
 @login_required
 def create_project(request):
     if not StudentProfile.objects.filter(user=request.user).exists():
@@ -525,6 +686,29 @@ def create_project(request):
                     project.team = team
                     project.save(update_fields=["team"])
 
+                else:
+                    # Notify followers about independent projects.
+                    followers = Follow.objects.filter(
+                        following=request.user
+                    )
+
+                    project_url = reverse(
+                        "project_detail",
+                        args=[project.id],
+                    )
+
+                    notification_message = (
+                        f"{request.user.username} published "
+                        f"a new project: '{project.title}'!"
+                    )
+
+                    for connection in followers:
+                        Notification.objects.create(
+                            recipient_id=connection.follower_id,
+                            message=notification_message[:255],
+                            link=project_url,
+                        )
+
             messages.success(
                 request,
                 "Project created successfully!"
@@ -540,6 +724,7 @@ def create_project(request):
         "accounts/create_project.html",
         {"form": form},
     )
+
 
 
 @login_required
@@ -561,13 +746,54 @@ def apply_to_project(request, project_id):
         project=project,
         applicant=request.user,
     ).first()
-
+    
     if existing_application:
+        if existing_application.status == "rejected":
+        
+                if project.class_group and not project.class_group.members.filter(
+                    id=request.user.id
+                ).exists():
+                    messages.error(
+                        request,
+                        "You must belong to this class to reapply."
+                    )
+                    return redirect("project_detail", project_id=project.id)
+
+                member_count = (
+                    project.applications.filter(status="accepted").count() + 1
+                )
+
+                if member_count >= project.max_members:
+                    messages.error(
+                        request,
+                        "This project is already full."
+                    )
+                    return redirect("project_detail", project_id=project.id)
+
+                existing_application.status = "pending"
+                existing_application.save(update_fields=["status"])
+
+                Notification.objects.create(
+                    recipient=project.creator,
+                    message=(
+                        f"📩 {request.user.username} has reapplied "
+                        f"to your project '{project.title}'!"
+                    ),
+                    link=reverse("project_detail", args=[project.id]),
+                )
+
+                messages.success(
+                    request,
+                    "Your application has been submitted again!"
+                )
+                return redirect("project_detail", project_id=project.id)
+
         messages.info(
             request,
-            "You have already applied to this project."
+            "You already have an application for this project."
         )
         return redirect("project_detail", project_id=project.id)
+
 
     member_count = (
         project.applications.filter(status="accepted").count() + 1
@@ -594,6 +820,17 @@ def apply_to_project(request, project_id):
             ProjectApplication.objects.create(
                 project=project,
                 applicant=request.user,
+            )
+
+            Notification.objects.create(
+                recipient=project.creator,
+                message=(
+                    f"📩 {request.user.username} has applied to join "
+                    f"your project '{project.title}'! "
+                    "Review their application to decide whether "
+                    "they can join your team."
+                ),
+                link=reverse("project_detail", args=[project.id]),
             )
     except IntegrityError:
         messages.info(
@@ -641,6 +878,16 @@ def review_project_application(request, application_id):
             return redirect("project_detail", project_id=project.id)
 
         if decision == "accept":
+            # Make sure the applicant still belongs to the class.
+            if project.class_group and not project.class_group.members.filter(
+                id=application.applicant_id
+            ).exists():
+                messages.error(
+                    request,
+                    "This student is no longer enrolled in the class."
+                )
+                return redirect("project_detail", project_id=project.id)
+
             member_count = (
                 project.applications.filter(status="accepted").count() + 1
             )
@@ -655,6 +902,22 @@ def review_project_application(request, application_id):
             application.status = "accepted"
             application.save(update_fields=["status"])
 
+            # Add accepted students to their classroom team.
+            if project.team:
+                project.team.members.add(application.applicant)
+
+            # Notify the student that they were accepted.
+            Notification.objects.create(
+                recipient=application.applicant,
+                message=(
+                    f"🎉 Congratulations! You've been accepted into "
+                    f"'{project.title}'! You're officially part of the team. "
+                    "Head over to My Teams to meet your teammates, "
+                    "explore your workspace, and start collaborating!"
+                ),
+                link=reverse("my_teams"),
+            )
+
             messages.success(
                 request,
                 "Application accepted!"
@@ -663,6 +926,19 @@ def review_project_application(request, application_id):
         elif decision == "reject":
             application.status = "rejected"
             application.save(update_fields=["status"])
+        
+            # Notify the student that their application was rejected.
+            Notification.objects.create(
+                recipient=application.applicant,
+                message=(
+                    f"😭 Aww, sorry! Your application to "
+                    f"'{project.title}' wasn't accepted this time. "
+                    "Don't be discouraged! Teams may have limited spots "
+                    "or different project needs. "
+                    "You can explore other projects and find another team!"
+                ),
+                link=reverse("discover"),
+            )
 
             messages.success(
                 request,
@@ -670,6 +946,7 @@ def review_project_application(request, application_id):
             )
 
     return redirect("project_detail", project_id=project.id)
+
 
 
 @login_required
@@ -761,3 +1038,604 @@ def delete_calendar_event(request, event_id):
     messages.success(request, "Event deleted successfully!")
 
     return redirect("home")
+
+
+
+@login_required
+def project_chat(request, project_id):
+    """Private chat for a project's accepted team members."""
+
+    project = get_object_or_404(
+        Project,
+        id=project_id,
+    )
+
+    # The project creator always has access.
+    is_creator = project.creator_id == request.user.id
+
+    # Accepted applicants can access the chat.
+    is_accepted = ProjectApplication.objects.filter(
+        project=project,
+        applicant=request.user,
+        status="accepted",
+    ).exists()
+
+    # Classroom projects also require current class enrollment.
+    is_enrolled = (
+        project.class_group is None
+        or project.class_group.members.filter(
+            id=request.user.id
+        ).exists()
+    )
+
+    if not (is_creator or is_accepted) or not is_enrolled:
+        raise PermissionDenied(
+            "You are not a member of this project's chat."
+        )
+
+    if request.method == "POST":
+        message_text = request.POST.get("message", "").strip()
+
+        if message_text and len(message_text) <= 2000:
+            ProjectChatMessage.objects.create(
+                project=project,
+                sender=request.user,
+                body=message_text,
+            )
+            return redirect("project_chat", project_id=project.id)
+
+        messages.error(
+            request,
+            "Please enter a message between 1 and 2000 characters."
+        )
+
+    chat_messages = ProjectChatMessage.objects.filter(
+        project=project,
+    ).select_related("sender").order_by("created_at")
+
+    return render(
+        request,
+        "accounts/project_chat.html",
+        {
+            "project": project,
+            "chat_messages": chat_messages,
+        },
+    )
+
+
+
+@login_required
+@require_POST
+def delete_project(request, project_id):
+    """Allow only the project creator to delete a project."""
+
+    project = get_object_or_404(
+        Project,
+        id=project_id,
+    )
+
+    if project.creator_id != request.user.id:
+        raise PermissionDenied(
+            "Only the project creator can delete this project."
+        )
+
+    project_title = project.title
+
+    # Delete the project and its related records.
+    project.delete()
+
+    messages.success(
+        request,
+        f"'{project_title}' was deleted successfully."
+    )
+
+    return redirect("my_teams")
+
+
+@login_required
+@require_POST
+def send_friend_request(request, username):
+    recipient_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    recipient = recipient_profile.user
+
+    profile_url = reverse(
+        "student_public_profile",
+        args=[recipient.username],
+    )
+
+    # Prevent users from adding themselves.
+    if recipient == request.user:
+        messages.error(
+            request,
+            "You cannot send yourself a friend request."
+        )
+        return redirect(profile_url)
+
+    # Check for an existing request in either direction.
+    existing_request = FriendRequest.objects.filter(
+        Q(sender=request.user, recipient=recipient)
+        | Q(sender=recipient, recipient=request.user)
+    ).first()
+
+    
+    if existing_request:
+        if existing_request.status == "accepted":
+            messages.info(request, "You are already friends.")
+            return redirect(profile_url)
+
+        elif existing_request.status == "pending":
+            messages.info(request, "A friend request is already pending.")
+            return redirect(profile_url)
+
+        elif existing_request.status == "rejected":
+            cooldown = existing_request.updated_at + timedelta(seconds=25)
+
+            if timezone.now() < cooldown:
+                messages.info(
+                    request,
+                    "Please wait a bit before sending another request."
+                )
+                return redirect(profile_url)
+
+            existing_request.sender = request.user
+            existing_request.recipient = recipient
+            existing_request.status = "pending"
+            existing_request.save(
+                update_fields=[
+                    "sender",
+                    "recipient",
+                    "status",
+                    "updated_at",
+                ]
+            )
+
+    else:
+        FriendRequest.objects.create(
+            sender=request.user,
+            recipient=recipient,
+            status="pending",
+        )
+
+
+        Notification.objects.create(
+            recipient=recipient,
+            message=f"{request.user.username} sent you a friend request.",
+            link=reverse(
+                "student_public_profile",
+                args=[request.user.username],
+            ),
+        )
+
+        messages.success(request, "Friend request sent!")
+
+        return redirect(profile_url)
+
+
+@login_required
+@require_POST
+def respond_friend_request(request, request_id):
+    friend_request = get_object_or_404(
+        FriendRequest,
+        id=request_id,
+        recipient=request.user,
+        status="pending",
+    )
+
+    decision = request.POST.get("decision")
+
+    if decision == "accept":
+        friend_request.status = "accepted"
+
+        Notification.objects.create(
+            recipient=friend_request.sender,
+            message=f"{request.user.username} accepted your friend request.",
+            link=reverse(
+                "student_public_profile",
+                args=[request.user.username],
+            ),
+        )
+
+        messages.success(request, "Friend request accepted!")
+
+    elif decision == "reject":
+        friend_request.status = "rejected"
+
+        messages.info(request, "Friend request declined.")
+
+    else:
+        messages.error(request, "Invalid request.")
+
+        return redirect(
+            "student_public_profile",
+            username=friend_request.sender.username,
+        )
+
+    friend_request.save(
+        update_fields=["status", "updated_at"]
+    )
+
+    return redirect(
+        "student_public_profile",
+        username=friend_request.sender.username,
+    )
+
+
+@login_required
+@require_POST
+def remove_friend(request, username):
+    student_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    other_user = student_profile.user
+
+    friend_request = FriendRequest.objects.filter(
+        Q(sender=request.user, recipient=other_user)
+        | Q(sender=other_user, recipient=request.user),
+        status="accepted",
+    ).first()
+
+    if friend_request:
+        friend_request.delete()
+        messages.success(request, "Friend removed.")
+    else:
+        messages.info(request, "You are not currently friends.")
+
+    return redirect(
+        "student_public_profile",
+        username=username,
+    )
+
+
+@login_required
+@require_POST
+def cancel_friend_request(request, username):
+    student_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    friend_request = FriendRequest.objects.filter(
+        sender=request.user,
+        recipient=student_profile.user,
+        status="pending",
+    ).first()
+
+    if friend_request:
+        friend_request.delete()
+        messages.success(request, "Friend request cancelled.")
+    else:
+        messages.info(request, "No pending friend request found.")
+
+    return redirect(
+        "student_public_profile",
+        username=username,
+    )
+
+
+
+@login_required
+@require_POST
+def follow_student(request, username):
+    student_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    student = student_profile.user
+
+    if student == request.user:
+        messages.error(request, "You cannot follow yourself.")
+
+        return redirect(
+            "student_public_profile",
+            username=username,
+        )
+
+    follow, created = Follow.objects.get_or_create(
+        follower=request.user,
+        following=student,
+    )
+
+    if created:
+        Notification.objects.create(
+            recipient=student,
+            message=f"{request.user.username} started following you!",
+            link=reverse(
+                "student_public_profile",
+                args=[request.user.username],
+            ),
+        )
+
+        messages.success(
+            request,
+            f"You are now following {student.username}."
+        )
+
+    return redirect(
+        "student_public_profile",
+        username=username,
+    )
+
+
+
+@login_required
+@require_POST
+def unfollow_student(request, username):
+    student_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    Follow.objects.filter(
+        follower=request.user,
+        following=student_profile.user,
+    ).delete()
+
+    messages.success(
+        request,
+        f"You unfollowed {username}."
+    )
+
+    return redirect(
+        "student_public_profile",
+        username=username,
+    )
+
+
+@login_required
+@require_POST
+def start_conversation(request, username):
+
+    if not StudentProfile.objects.filter(
+        user=request.user
+    ).exists():
+        raise PermissionDenied
+
+    student_profile = get_object_or_404(
+        StudentProfile,
+        user__username=username,
+    )
+
+    recipient = student_profile.user
+
+    if recipient.id == request.user.id:
+        messages.error(
+            request,
+            "You cannot message yourself."
+        )
+        return redirect(
+            "student_public_profile",
+            username=username,
+        )
+
+    # Check whether the students are already friends.
+    are_friends = FriendRequest.objects.filter(
+        Q(sender=request.user, recipient=recipient)
+        | Q(sender=recipient, recipient=request.user),
+        status="accepted",
+    ).exists()
+
+    # Keep participant IDs in a consistent order.
+    participant_one, participant_two = sorted(
+        [request.user, recipient],
+        key=lambda user: str(user.pk),
+    )
+
+    conversation, created = (
+        PrivateConversation.objects.get_or_create(
+            participant_one=participant_one,
+            participant_two=participant_two,
+            defaults={
+                "requested_by": request.user,
+                "status": (
+                    "accepted" if are_friends else "pending"
+                ),
+            },
+        )
+    )
+
+    if conversation.status == "accepted":
+        return redirect(
+            "private_conversation",
+            conversation_id=conversation.id,
+        )
+
+    if created:
+        Notification.objects.create(
+            recipient=recipient,
+            message=(
+                f"{request.user.username} "
+                "sent you a message request."
+            ),
+            link=reverse(
+                "private_conversation",
+                args=[conversation.id],
+            ),
+        )
+
+        messages.success(
+            request,
+            "Message request sent!"
+        )
+
+    elif conversation.status == "pending":
+        messages.info(
+            request,
+            "A message request is already pending."
+        )
+
+    elif conversation.status == "rejected":
+        messages.info(
+            request,
+            "This message request was declined."
+        )
+
+    return redirect(
+        "private_conversation",
+        conversation_id=conversation.id,
+    )
+
+
+@login_required
+def private_conversation(request, conversation_id):
+
+    conversation = get_object_or_404(
+        PrivateConversation.objects.filter(
+            Q(participant_one=request.user)
+            | Q(participant_two=request.user)
+        ),
+        id=conversation_id,
+    )
+
+    if conversation.participant_one_id == request.user.id:
+        other_user = conversation.participant_two
+    else:
+        other_user = conversation.participant_one
+
+    is_requester = (
+        conversation.requested_by_id == request.user.id
+    )
+
+    if request.method == "POST":
+
+        if conversation.status != "accepted":
+            raise PermissionDenied
+
+        body = request.POST.get("body", "").strip()
+
+        if not body:
+            messages.error(
+                request,
+                "Please enter a message."
+            )
+
+        elif len(body) > 2000:
+            messages.error(
+                request,
+                "Messages cannot exceed 2000 characters."
+            )
+
+        else:
+            with transaction.atomic():
+                PrivateMessage.objects.create(
+                    conversation=conversation,
+                    sender=request.user,
+                    body=body,
+                )
+
+                conversation.save(
+                    update_fields=["updated_at"]
+                )
+
+        return redirect(
+            "private_conversation",
+            conversation_id=conversation.id,
+        )
+
+    chat_messages = PrivateMessage.objects.none()
+
+    if conversation.status == "accepted":
+
+        # Mark incoming messages as read.
+        PrivateMessage.objects.filter(
+            conversation=conversation,
+            is_read=False,
+        ).exclude(
+            sender=request.user,
+        ).update(
+            is_read=True,
+        )
+
+        chat_messages = PrivateMessage.objects.filter(
+            conversation=conversation,
+        ).order_by("created_at", "pk")
+
+    return render(
+        request,
+        "accounts/private_conversation.html",
+        {
+            "conversation": conversation,
+            "other_user": other_user,
+            "chat_messages": chat_messages,
+            "is_requester": is_requester,
+        },
+    )
+
+
+@login_required
+@require_POST
+def respond_message_request(request, conversation_id):
+
+    conversation = get_object_or_404(
+        PrivateConversation.objects.filter(
+            Q(participant_one=request.user)
+            | Q(participant_two=request.user)
+        ),
+        id=conversation_id,
+        status="pending",
+    )
+
+    # Only the recipient can respond.
+    if conversation.requested_by_id == request.user.id:
+        raise PermissionDenied
+
+    decision = request.POST.get("decision")
+
+    if decision not in ("accept", "reject"):
+        messages.error(request, "Invalid response.")
+
+        return redirect(
+            "private_conversation",
+            conversation_id=conversation.id,
+        )
+
+    new_status = (
+        "accepted" if decision == "accept" else "rejected"
+    )
+
+    with transaction.atomic():
+
+        updated = PrivateConversation.objects.filter(
+            id=conversation.id,
+            status="pending",
+        ).update(
+            status=new_status,
+            updated_at=timezone.now(),
+        )
+
+        if updated:
+            if decision == "accept":
+                Notification.objects.create(
+                    recipient=conversation.requested_by,
+                    message=(
+                        f"{request.user.username} "
+                        "accepted your message request!"
+                    ),
+                    link=reverse(
+                        "private_conversation",
+                        args=[conversation.id],
+                    ),
+                )
+
+                messages.success(
+                    request,
+                    "Message request accepted!"
+                )
+
+            else:
+                messages.info(
+                    request,
+                    "Message request declined."
+                )
+
+    return redirect(
+        "private_conversation",
+        conversation_id=conversation.id,
+    )
+

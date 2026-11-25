@@ -1,0 +1,142 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="tm-chat-page">
+
+    <div class="tm-chat-heading">
+        <div>
+            <a class="tm-chat-back"
+               href="{% url 'project_detail' project.id %}">
+                ← Back to Project
+            </a>
+            <h1># {{ project.title }}</h1>
+            <p>Private team workspace</p>
+        </div>
+        <span class="tm-chat-private">🔒 Team Members Only</span>
+    </div>
+
+    <div class="tm-chat-layout">
+
+        <section class="tm-chat-main">
+
+            <div class="tm-chat-topbar">
+                <div class="tm-chat-room-icon">#</div>
+                <div>
+                    <h2>{{ project.title }}</h2>
+                    <p>Team conversation</p>
+                </div>
+            </div>
+
+            <div class="tm-chat-messages" id="chat-messages">
+                {% for chat_message in chat_messages %}
+                    <div class="tm-chat-message
+                        {% if chat_message.sender_id == request.user.id %}
+                            tm-chat-own
+                        {% endif %}">
+
+                        <div class="tm-chat-avatar">
+                            {{ chat_message.sender.username|first|upper }}
+                        </div>
+
+                        <div class="tm-chat-message-content">
+                            <div class="tm-chat-message-meta">
+                                <strong>
+                                    {% if chat_message.sender_id == request.user.id %}
+                                        You
+                                    {% else %}
+                                        {{ chat_message.sender.username }}
+                                    {% endif %}
+                                </strong>
+
+                                <span>
+                                    {{ chat_message.created_at|date:"g:i A" }}
+                                </span>
+                            </div>
+
+                            <div class="tm-chat-bubble">
+                                {{ chat_message.body|linebreaksbr }}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="tm-chat-empty">
+                        <div class="tm-chat-empty-icon">💬</div>
+                        <h3>Welcome to your team chat!</h3>
+                        <p>
+                            This is where you and your teammates
+                            can share updates and collaborate.
+                            Send the first message!
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <form method="POST" class="tm-chat-compose">
+                {% csrf_token %}
+
+                <textarea
+                    name="message"
+                    placeholder="Message #{{ project.title }}"
+                    maxlength="2000"
+                    rows="1"
+                    required
+                ></textarea>
+
+                <button type="submit" aria-label="Send message">
+                    ➤
+                </button>
+            </form>
+
+        </section>
+
+        <aside class="tm-chat-sidebar">
+            <div class="tm-chat-sidebar-header">
+                <h3>Members</h3>
+            </div>
+
+            <div class="tm-chat-member">
+                <div class="tm-chat-member-avatar">
+                    {{ project.creator.username|first|upper }}
+                </div>
+
+                <div class="tm-chat-member-info">
+                    <strong>{{ project.creator.username }}</strong>
+                    <span>Project Owner</span>
+                </div>
+
+                <span class="tm-chat-member-dot"></span>
+            </div>
+
+            {% for application in project.applications.all %}
+                {% if application.status == "accepted" %}
+                    <div class="tm-chat-member">
+                        <div class="tm-chat-member-avatar">
+                            {{ application.applicant.username|first|upper }}
+                        </div>
+
+                        <div class="tm-chat-member-info">
+                            <strong>{{ application.applicant.username }}</strong>
+                            <span>Team Member</span>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+            <div class="tm-chat-sidebar-footer">
+                <p>Only accepted project members can access this conversation.</p>
+            </div>
+        </aside>
+
+    </div>
+</div>
+
+<script>
+    const chatMessages = document.getElementById("chat-messages");
+
+    if (chatMessages) {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+</script>
+{% endblock %}

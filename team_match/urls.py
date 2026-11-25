@@ -16,10 +16,63 @@ Including another URLconf
 """
 
 from django.contrib import admin
+from django.contrib.auth import views
 from django.urls import include, path
+from accounts import views as account_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
     path("boards/", include("boards.urls")),
-]
+    path("notifications/", include("notifications.urls")),
+    path(
+    "projects/<str:project_id>/delete/",
+    account_views.delete_project,
+    name="delete_project",
+    ),
+    path(
+        "students/<str:username>/friend-request/",
+        account_views.send_friend_request,
+        name="send_friend_request",
+    ),
+    path(
+        "friend-requests/<str:request_id>/respond/",
+        account_views.respond_friend_request,
+        name="respond_friend_request",
+    ),
+    path(
+        "students/<str:username>/remove-friend/",
+        account_views.remove_friend,
+        name="remove_friend",
+        ),
+    path(
+        "students/<str:username>/cancel-friend-request/",
+        account_views.cancel_friend_request,
+        name="cancel_friend_request",
+    ),
+    path(
+        "students/<str:username>/follow/",
+        account_views.follow_student,
+        name="follow_student",
+    ),
+    path(
+        "students/<str:username>/unfollow/",
+        account_views.unfollow_student,
+        name="unfollow_student",
+    ),
+    path(
+        "students/<str:username>/message/",
+        account_views.start_conversation,
+        name="start_conversation",
+    ),
+    path(
+        "messages/<str:conversation_id>/",
+        account_views.private_conversation,
+        name="private_conversation",
+    ),
+    path(
+        "messages/<str:conversation_id>/respond/",
+        account_views.respond_message_request,
+        name="respond_message_request",
+    ),
+    ]
