@@ -70,6 +70,12 @@ urlpatterns = [
     ),
 
     path(
+        "profile/suggest/",
+        views.suggest_profile,
+        name="suggest_profile",
+    ),
+
+    path(
         "students/<str:username>/",
         views.student_public_profile,
         name="student_public_profile",
