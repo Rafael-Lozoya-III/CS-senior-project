@@ -1,29 +1,55 @@
-# Group-Match-Senior-Project
-Need to create a team for a project but don't know how? Group-Match can help! Its a simpler way to find available teammates with the skills needed to complete the project! 
+# Group-Match
 
-## Team Members
-Rafael Lozoya || Alfredo Zavala || Jordan Gutierrez
+## Setup
 
-## First-time setup
+1. Install Python and MongoDB, or create a MongoDB Atlas cluster.
+2. Clone this repository and open its folder:
 
 ```bash
-git clone (url of project)
+git clone https://github.com/Rafael-Lozoya-III/CS-senior-project.git
 cd CS-senior-project
+```
+
+3. Create and activate a virtual environment.
+
+Windows:
+
+```powershell
 python -m venv .venv
-.venv\Scrips\activate       # Windows
-source .venv/bin/activate   # macOS / Linux 
+.\.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+4. Install the packages:
+
+```bash
 pip install -r requirements.txt
 ```
 
-Tip: if python does not work use python3
+5. Create a `.env` file in this folder. Add your MongoDB connection URI:
 
-Build the database and start the server 
+```dotenv
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/?retryWrites=true&w=majority
+```
 
-```bash 
+For local MongoDB, use its `mongodb://` connection URI instead. Do not share or commit your `.env` file.
+
+6. Set up the database and start the app:
+
+```bash
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ you should see the landing page
+7. Open <http://127.0.0.1:8000/>.
 
+## Team
+
+Rafael Lozoya, Alfredo Zavala, Jordan Gutierrez
