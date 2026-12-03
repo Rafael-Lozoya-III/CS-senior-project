@@ -1,6 +1,5 @@
 from django import forms
 from boards.models import Class
-from django.utils.text import slugify
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 
@@ -157,16 +156,6 @@ class ClassForm(forms.ModelForm):
                 "placeholder": "Describe your class...",
             }),
         }
-
-    def clean_name(self):
-        name = self.cleaned_data["name"]
-
-        if Class.objects.filter(slug=slugify(name)).exists():
-            raise forms.ValidationError(
-                "A class with this name already exists."
-            )
-
-        return name
 
 class ProjectForm(forms.ModelForm):
     class Meta:

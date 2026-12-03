@@ -51,7 +51,13 @@ class Class(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            base = slugify(self.name)[:50] or "class"
+            self.slug = base
+            suffix_number = 1
+            while Class.objects.filter(slug=self.slug).exclude(pk=self.pk).exists():
+                suffix = f"-{suffix_number}"
+                self.slug = f"{base[:50 - len(suffix)]}{suffix}"
+                suffix_number += 1
 
         if not self.enrollment_code:
             self.enrollment_code = generate_class_code()
@@ -86,7 +92,16 @@ class Team(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            base = slugify(self.name)[:50] or "team"
+            self.slug = base
+            suffix_number = 1
+            while Team.objects.filter(
+                class_group=self.class_group,
+                slug=self.slug,
+            ).exclude(pk=self.pk).exists():
+                suffix = f"-{suffix_number}"
+                self.slug = f"{base[:50 - len(suffix)]}{suffix}"
+                suffix_number += 1
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -127,12 +142,13 @@ class Thread(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugify(self.title)[:50]
+            base = slugify(self.title)[:50] or "thread"
             slug = base
             n = 1
 
-            while Thread.objects.filter(slug=slug).exists():
-                slug = f"{base}-{n}"
+            while Thread.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                suffix = f"-{n}"
+                slug = f"{base[:50 - len(suffix)]}{suffix}"
                 n += 1
 
             self.slug = slug
