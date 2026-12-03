@@ -271,6 +271,9 @@ def suggest_profile(request):
     except (ValueError, json.JSONDecodeError) as error:
         return JsonResponse({"error": str(error)}, status=400)
     except Exception:
+        import traceback
+        traceback.print_exc()
+
         return JsonResponse(
             {"error": "Unable to generate suggestions right now."},
             status=502,
@@ -331,6 +334,79 @@ def my_teams(request):
 
 
 @login_required
+def project_workspace(request, project_id):
+
+    project = get_object_or_404(
+        Project,
+        id=project_id,
+    )
+
+    is_owner = project.creator_id == request.user.id
+
+    # Classroom projects use their existing workspace.
+    if project.class_group_id is not None:
+
+        if (
+            project.team_id is None
+            or not project.team.members.filter(
+                id=request.user.id
+            ).exists()
+            or not project.class_group.members.filter(
+                id=request.user.id
+            ).exists()
+        ):
+            raise PermissionDenied
+
+        return redirect(
+            project.team.get_absolute_url() + "?from=my_teams"
+        )
+
+    # Check independent project membership.
+    is_member = ProjectApplication.objects.filter(
+        project=project,
+        applicant=request.user,
+        status="accepted",
+    ).exists()
+
+    if not is_owner and not is_member:
+        raise PermissionDenied
+
+    accepted_applications = ProjectApplication.objects.filter(
+        project=project,
+        status="accepted",
+    ).select_related("applicant")
+
+    team_members = [project.creator]
+
+    for application in accepted_applications:
+        if application.applicant_id != project.creator_id:
+            team_members.append(application.applicant)
+
+    pending_applications = []
+
+    if is_owner:
+        pending_applications = list(
+            ProjectApplication.objects.filter(
+                project=project,
+                status="pending",
+            ).select_related("applicant")
+        )
+
+    return render(
+        request,
+        "accounts/project_workspace.html",
+        {
+            "project": project,
+            "is_owner": is_owner,
+            "team_members": team_members,
+            "member_count": len(team_members),
+            "pending_applications": pending_applications,
+        },
+    )
+
+
+
+@login_required
 def project_detail(request, project_id):
     project = get_object_or_404(
         Project.objects.select_related("creator", "class_group"),
@@ -357,6 +433,14 @@ def project_detail(request, project_id):
             applicant=request.user
         ).first()
 
+    can_access_chat = (
+        project.creator_id == request.user.id
+        or (
+            user_application is not None
+            and user_application.status == "accepted"
+        )
+    )
+
     back_source = request.GET.get("from", "discover")
 
     if back_source not in ("home", "discover", "my_teams"):
@@ -372,6 +456,7 @@ def project_detail(request, project_id):
             "member_count": member_count,
             "user_application": user_application,
             "back_source": back_source,
+            "can_access_chat": can_access_chat,
         },
     )
 
@@ -1098,38 +1183,46 @@ def delete_calendar_event(request, event_id):
 
 
 
+
 @login_required
 def project_chat(request, project_id):
-    """Private chat for a project's accepted team members."""
+    """Private chat for current project team members."""
 
     project = get_object_or_404(
         Project,
         id=project_id,
     )
 
-    # The project creator always has access.
-    is_creator = project.creator_id == request.user.id
+    # Classroom teams require current team and class membership.
+    if project.class_group_id is not None:
+        can_access_chat = (
+            project.team_id is not None
+            and project.team.members.filter(
+                id=request.user.id
+            ).exists()
+            and project.class_group.members.filter(
+                id=request.user.id
+            ).exists()
+        )
 
-    # Accepted applicants can access the chat.
-    is_accepted = ProjectApplication.objects.filter(
-        project=project,
-        applicant=request.user,
-        status="accepted",
-    ).exists()
+    # Independent teams use project applications.
+    else:
+        is_creator = project.creator_id == request.user.id
 
-    # Classroom projects also require current class enrollment.
-    is_enrolled = (
-        project.class_group is None
-        or project.class_group.members.filter(
-            id=request.user.id
+        is_accepted = ProjectApplication.objects.filter(
+            project=project,
+            applicant=request.user,
+            status="accepted",
         ).exists()
-    )
 
-    if not (is_creator or is_accepted) or not is_enrolled:
+        can_access_chat = is_creator or is_accepted
+
+    if not can_access_chat:
         raise PermissionDenied(
             "You are not a member of this project's chat."
         )
 
+    # Send a message.
     if request.method == "POST":
         message_text = request.POST.get("message", "").strip()
 
@@ -1139,16 +1232,46 @@ def project_chat(request, project_id):
                 sender=request.user,
                 body=message_text,
             )
-            return redirect("project_chat", project_id=project.id)
+
+            return redirect(
+                "project_chat",
+                project_id=project.id,
+            )
 
         messages.error(
             request,
             "Please enter a message between 1 and 2000 characters."
         )
 
+    # Load the conversation.
     chat_messages = ProjectChatMessage.objects.filter(
         project=project,
-    ).select_related("sender").order_by("created_at")
+    ).select_related("sender").order_by("created_at", "pk")
+
+    # Load current classroom team members.
+    if project.class_group_id is not None:
+        enrolled_ids = list(
+            project.class_group.members.values_list(
+                "id", flat=True
+            )
+        )
+
+        chat_members = project.team.members.filter(
+            id__in=enrolled_ids
+        ).order_by("username")
+
+    # Load independent project members.
+    else:
+        chat_members = [project.creator]
+
+        accepted_applications = ProjectApplication.objects.filter(
+            project=project,
+            status="accepted",
+        ).select_related("applicant")
+
+        for application in accepted_applications:
+            if application.applicant_id != project.creator_id:
+                chat_members.append(application.applicant)
 
     return render(
         request,
@@ -1156,6 +1279,7 @@ def project_chat(request, project_id):
         {
             "project": project,
             "chat_messages": chat_messages,
+            "chat_members": chat_members,
         },
     )
 

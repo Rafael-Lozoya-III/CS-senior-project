@@ -128,17 +128,10 @@
                             You're the project owner
                         </span>
 
-                {% if project.team %}
-                    <a href="{{ project.team.get_absolute_url }}?from=my_teams"
+                <a href="{% url 'project_workspace' project.id %}"
                     class="teams-project-link">
-                        Open Team Workspace →
+                        Open Team Workspace &rarr;
                     </a>
-                {% else %}
-                    <a href="{% url 'project_detail' project.id %}?from=my_teams"
-                    class="teams-project-link">
-                        Manage Project →
-                    </a>
-                {% endif %}
 
                     </div>
                 </article>
@@ -217,17 +210,10 @@
                         </span>
 
                       
-                        {% if project.team %}
-                            <a href="{{ project.team.get_absolute_url }}?from=my_teams"
+                        <a href="{% url 'project_workspace' project.id %}"
                             class="teams-project-link">
-                                Open Team Workspace →
+                                Open Team Workspace &rarr;
                             </a>
-                        {% else %}
-                            <a href="{% url 'project_detail' project.id %}?from=my_teams"
-                            class="teams-project-link">
-                                View Project →
-                            </a>
-                        {% endif %}
 
                     </div>
                 </article>

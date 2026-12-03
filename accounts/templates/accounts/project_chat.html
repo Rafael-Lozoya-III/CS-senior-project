@@ -8,13 +8,17 @@
     <div class="tm-chat-heading">
         <div>
             <a class="tm-chat-back"
-               href="{% url 'project_detail' project.id %}">
-                ← Back to Project
+               href="{% url 'project_workspace' project.id %}">
+                &larr; Back to Team Workspace
             </a>
+
             <h1># {{ project.title }}</h1>
             <p>Private team workspace</p>
         </div>
-        <span class="tm-chat-private">🔒 Team Members Only</span>
+
+        <span class="tm-chat-private">
+            🔒 Team Members Only
+        </span>
     </div>
 
     <div class="tm-chat-layout">
@@ -44,7 +48,7 @@
                             <div class="tm-chat-message-meta">
                                 <strong>
                                     {% if chat_message.sender_id == request.user.id %}
-                                        You
+                                        Me
                                     {% else %}
                                         {{ chat_message.sender.username }}
                                     {% endif %}
@@ -91,43 +95,47 @@
 
         </section>
 
+        
         <aside class="tm-chat-sidebar">
+
             <div class="tm-chat-sidebar-header">
                 <h3>Members</h3>
             </div>
 
-            <div class="tm-chat-member">
-                <div class="tm-chat-member-avatar">
-                    {{ project.creator.username|first|upper }}
-                </div>
+            {% for member in chat_members %}
+                <div class="tm-chat-member">
 
-                <div class="tm-chat-member-info">
-                    <strong>{{ project.creator.username }}</strong>
-                    <span>Project Owner</span>
-                </div>
-
-                <span class="tm-chat-member-dot"></span>
-            </div>
-
-            {% for application in project.applications.all %}
-                {% if application.status == "accepted" %}
-                    <div class="tm-chat-member">
-                        <div class="tm-chat-member-avatar">
-                            {{ application.applicant.username|first|upper }}
-                        </div>
-
-                        <div class="tm-chat-member-info">
-                            <strong>{{ application.applicant.username }}</strong>
-                            <span>Team Member</span>
-                        </div>
+                    <div class="tm-chat-member-avatar">
+                        {{ member.username|first|upper }}
                     </div>
-                {% endif %}
+
+                    <div class="tm-chat-member-info">
+                        <strong>
+                            {{ member.username }}
+
+                            {% if member.id == request.user.id %}
+                                (Me)
+                            {% endif %}
+                        </strong>
+
+                        <span>
+                            {% if member.id == project.creator_id %}
+                                Project Owner
+                            {% else %}
+                                Team Member
+                            {% endif %}
+                        </span>
+                    </div>
+
+                </div>
             {% endfor %}
 
             <div class="tm-chat-sidebar-footer">
-                <p>Only accepted project members can access this conversation.</p>
+                <p>Only current team members can access this conversation.</p>
             </div>
+
         </aside>
+
 
     </div>
 </div>

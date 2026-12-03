@@ -130,6 +130,12 @@ urlpatterns = [
     ),
 
     path(
+        "projects/<str:project_id>/workspace/",
+        views.project_workspace,
+        name="project_workspace",
+    ),
+
+    path(
         "projects/<str:project_id>/chat/",
         views.project_chat,
         name="project_chat",

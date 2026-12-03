@@ -22,6 +22,16 @@
     </a>
 {% endif %}
 
+{% if can_access_chat and back_source == "my_teams" %}
+    <div class="project-chat-actions">
+        <a href="{% url 'project_chat' project.id %}"
+           class="project-chat-link">
+            <i class="fa-solid fa-comments"></i>
+            Group Chat
+        </a>
+    </div>
+{% endif %}
+
 
 <section class="project-detail-card">
 

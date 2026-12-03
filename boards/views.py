@@ -152,29 +152,46 @@ def class_detail(request, slug):
     })
 
 
+
 @login_required
 def team_detail(request, class_slug, team_slug):
-    class_group = get_object_or_404(Class, slug=class_slug)
+    class_group = get_object_or_404(
+        Class,
+        slug=class_slug,
+    )
 
     team = get_object_or_404(
         Team,
         class_group=class_group,
-        slug=team_slug
+        slug=team_slug,
     )
 
     if not _can_access_team(request.user, team):
         messages.error(request, "You don't have access to that team.")
-        return redirect('board_list')
+        return redirect("board_list")
+
+    project = Project.objects.filter(
+        team=team,
+        class_group=class_group,
+    ).first()
+
+    can_access_chat = (
+        project is not None
+        and team.members.filter(id=request.user.id).exists()
+        and class_group.members.filter(id=request.user.id).exists()
+    )
 
     threads = team.threads.annotate(
-        num_posts=Count('posts'),
-        latest=Max('posts__created_at'),
-    ).select_related('author')
+        num_posts=Count("posts"),
+        latest=Max("posts__created_at"),
+    ).select_related("author")
 
-    return render(request, 'boards/team_detail.html', {
-        'class_group': class_group,
-        'team': team,
-        'threads': threads,
+    return render(request, "boards/team_detail.html", {
+        "class_group": class_group,
+        "team": team,
+        "threads": threads,
+        "project": project,
+        "can_access_chat": can_access_chat,
     })
 
 

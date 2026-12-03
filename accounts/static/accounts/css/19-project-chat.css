@@ -354,3 +354,44 @@
         max-width: 95%;
     }
 }
+
+/* Project details - Group Chat button */
+
+.project-chat-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 12px 0 20px;
+}
+
+.project-chat-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    background: #3b82f6;
+    color: #ffffff;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.project-chat-link:hover {
+    background: #2563eb;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+/* Team workspace actions */
+
+.team-workspace-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #dbe5f3;
+}

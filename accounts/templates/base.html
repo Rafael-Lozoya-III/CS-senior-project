@@ -67,12 +67,6 @@
                     My Teams
                 </a>
 
-                <a href="{% url 'profile' %}"
-                   class="{% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'edit_profile' %}active{% endif %}">
-                    <i class="fa-solid fa-user"></i>
-                    Profile
-                </a>
-
             {% endif %}
 
         
@@ -94,10 +88,10 @@
             {% endif %}
         </a>
 
-        <div class="tm-current-user">
+        <a href="{% url 'profile' %}" class="navbar-user-profile">
             <i class="fa-solid fa-circle-user"></i>
-            <span>{{ request.user.username }}</span>
-        </div>
+            {{ request.user.username }}
+        </a>
 
         <form method="post" action="{% url 'logout' %}" class="tm-topbar-logout">
 

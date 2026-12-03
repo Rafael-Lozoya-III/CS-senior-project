@@ -1,0 +1,194 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {{ project.title }} - Team Workspace
+{% endblock %}
+
+{% block content %}
+
+<div class="workspace-page">
+
+    <a href="{% url 'my_teams' %}" class="workspace-back">
+        ← Back to My Teams
+    </a>
+
+    <section class="workspace-hero">
+
+        <span class="workspace-eyebrow">
+            INDEPENDENT TEAM
+        </span>
+
+        <h1>{{ project.title }}</h1>
+
+        <p>
+            Collaborate with your teammates and track
+            your project's progress.
+        </p>
+
+        <div class="workspace-badges">
+            <span>
+                <i class="fa-solid fa-users"></i>
+                {{ member_count }} Member{{ member_count|pluralize }}
+            </span>
+
+            <span>
+                {% if is_owner %}
+                    Project Owner
+                {% else %}
+                    Team Member
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="workspace-actions">
+
+            <a href="{% url 'project_chat' project.id %}"
+               class="workspace-primary">
+                <i class="fa-solid fa-comments"></i>
+                Group Chat
+            </a>
+
+            <a href="{% url 'project_detail' project.id %}?from=my_teams"
+               class="workspace-secondary">
+                Project Details
+            </a>
+
+        </div>
+
+    </section>
+
+    <details class="workspace-panel">
+
+        <summary>
+            <div>
+                <h3>Team Members</h3>
+                <p>See who's part of your team.</p>
+            </div>
+
+            <span>{{ member_count }} Member{{ member_count|pluralize }}</span>
+        </summary>
+
+        <div class="workspace-panel-content">
+
+            {% for member in team_members %}
+
+                <div class="workspace-member">
+
+                    <div class="workspace-avatar">
+                        {{ member.username|first|upper }}
+                    </div>
+
+                    <div>
+                        <a href="{% url 'student_public_profile' member.username %}">
+                            {{ member.username }}
+
+                            {% if member.id == request.user.id %}
+                                (Me)
+                            {% endif %}
+                        </a>
+
+                        <p>
+                            {% if member.id == project.creator_id %}
+                                Project Owner
+                            {% else %}
+                                Team Member
+                            {% endif %}
+                        </p>
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </details>
+
+    {% if is_owner %}
+
+        <details class="workspace-panel">
+
+            <summary>
+                <div>
+                    <h3>Pending Applications</h3>
+                    <p>Review students who want to join.</p>
+                </div>
+
+                <span>{{ pending_applications|length }} Pending</span>
+            </summary>
+
+            <div class="workspace-panel-content">
+
+                {% for application in pending_applications %}
+
+                    <div class="workspace-member">
+
+                        <div class="workspace-avatar">
+                            {{ application.applicant.username|first|upper }}
+                        </div>
+
+                        <div>
+                            <a href="{% url 'student_public_profile' application.applicant.username %}">
+                                {{ application.applicant.username }}
+                            </a>
+                            <p>Pending application</p>
+                        </div>
+
+                        <form method="POST"
+                              action="{% url 'review_project_application' application.id %}"
+                              class="workspace-review">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    name="decision"
+                                    value="accept"
+                                    class="workspace-primary">
+                                Accept
+                            </button>
+
+                            <button type="submit"
+                                    name="decision"
+                                    value="reject"
+                                    class="workspace-secondary">
+                                Decline
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% empty %}
+
+                    <p>No pending applications.</p>
+
+                {% endfor %}
+
+            </div>
+
+        </details>
+
+    {% endif %}
+
+    <section class="workspace-progress">
+
+        <div class="workspace-section-heading">
+            <h2>Project Progress</h2>
+            <p>Keep track of your team's work.</p>
+        </div>
+
+        <div class="workspace-empty">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <h3>No progress updates yet</h3>
+            <p>
+                This space will help your team document
+                accomplishments and project milestones.
+            </p>
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

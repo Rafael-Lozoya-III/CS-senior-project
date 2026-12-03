@@ -51,6 +51,15 @@
                 {{ team.members.count }} Member{{ team.members.count|pluralize }}
             </span>
         </div>
+                {% if can_access_chat %}
+            <div class="team-workspace-actions">
+                <a href="{% url 'project_chat' project.id %}"
+                   class="project-chat-link">
+                    <i class="fa-solid fa-comments"></i>
+                    Group Chat
+                </a>
+            </div>
+        {% endif %}
     </section>
 
     <!-- Team Members -->

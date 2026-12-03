@@ -19,6 +19,7 @@
 @import url("css/17-thread-detail.css");
 @import url("css/18-team-detail.css");
 @import url("css/19-project-chat.css");
+@import url("css/20-project-workspace.css");
 
 /* ==========================================
    NOTIFICATION NAVIGATION
@@ -657,4 +658,17 @@
     padding: 18px;
     border-top: 1px solid #e2e8f0;
     background: #f8fafc;
+}
+
+.navbar-user-profile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.navbar-user-profile:hover {
+    color: #2563eb;
 }
