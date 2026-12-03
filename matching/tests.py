@@ -15,6 +15,7 @@ from accounts.models import (
 from matching.services import (
     rank_candidates,
     rank_project_candidates,
+    rank_project_groups_for_student,
 )
 from matching import views
 
@@ -182,6 +183,34 @@ class MatchingAlgorithmTests(TestCase):
         self.assertTrue(results[0].eligible)
         self.assertEqual(results[0].score, 0)
         self.assertEqual(results[0].missing_core, [])
+
+
+class ProjectGroupRecommendationTests(TestCase):
+    def test_recommends_project_that_uses_learning_goal_skill(self):
+        project = ProjectFactory()
+        unrelated_project = ProjectFactory()
+        student = StudentProfileFactory()
+        figma = SkillFactory(name="Figma")
+        python = SkillFactory(name="Python")
+        ProjectSkillRequirementFactory(
+            project=project,
+            skill=figma,
+            min_level=1,
+        )
+        ProjectSkillRequirementFactory(
+            project=unrelated_project,
+            skill=python,
+            min_level=1,
+        )
+
+        recommendations = rank_project_groups_for_student(
+            student,
+            learning_goal_skill=figma,
+        )
+
+        self.assertEqual(len(recommendations), 1)
+        self.assertEqual(recommendations[0].project, project)
+        self.assertTrue(recommendations[0].learning_goal_match)
 
 
 class TeamMatchChatViewTests(SimpleTestCase):
