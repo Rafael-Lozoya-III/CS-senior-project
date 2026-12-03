@@ -84,5 +84,3 @@ class ProfileSuggestionViewTests(SimpleTestCase):
                 "interests": ["interest-1"],
             },
         )
-
-# Create your tests here.
