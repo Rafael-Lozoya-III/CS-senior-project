@@ -4,7 +4,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -171,6 +171,13 @@ def project_detail(request, project_id):
         id=project_id,
     )
 
+    if (
+        project.class_group_id
+        and project.creator_id != request.user.id
+        and not project.class_group.members.filter(pk=request.user.pk).exists()
+    ):
+        raise Http404
+
     applications = []
 
     if project.creator_id == request.user.id:
@@ -307,6 +314,13 @@ def apply_to_project(request, project_id):
 
     project = get_object_or_404(Project, id=project_id)
 
+    if (
+        project.class_group_id
+        and project.creator_id != request.user.id
+        and not project.class_group.members.filter(pk=request.user.pk).exists()
+    ):
+        raise Http404
+
     if project.creator_id == request.user.id:
         messages.error(
             request,
@@ -334,15 +348,6 @@ def apply_to_project(request, project_id):
         messages.error(
             request,
             "This project is already full."
-        )
-        return redirect("project_detail", project_id=project.id)
-
-    if project.class_group and not project.class_group.members.filter(
-        id=request.user.id
-    ).exists():
-        messages.error(
-            request,
-            "You must belong to this class to apply."
         )
         return redirect("project_detail", project_id=project.id)
 

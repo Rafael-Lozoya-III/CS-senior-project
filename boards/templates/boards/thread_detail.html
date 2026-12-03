@@ -42,15 +42,17 @@
             </div>
         {% endfor %}
 
-        <details>
-            <summary class="meta">Reply</summary>
-            <form method="post">
-                {% csrf_token %}
-                <input type="hidden" name="parent_id" value="{{ post.id }}">
-                <textarea name="body" class="form-control" rows="3" required></textarea>
-                <button class="btn" type="submit" style="margin-top:0.5rem">Post Reply</button>
-            </form>
-        </details>
+        {% if not thread.is_locked %}
+            <details>
+                <summary class="meta">Reply</summary>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="parent_id" value="{{ post.id }}">
+                    <textarea name="body" class="form-control" rows="3" required></textarea>
+                    <button class="btn" type="submit" style="margin-top:0.5rem">Post Reply</button>
+                </form>
+            </details>
+        {% endif %}
 
         {% if post.author == user %}
             <form method="post" action="{% url 'delete_post' post.pk %}">
