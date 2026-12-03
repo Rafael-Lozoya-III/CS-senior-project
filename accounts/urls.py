@@ -82,6 +82,12 @@ urlpatterns = [
     ),
 
     path(
+        "projects/<str:project_id>/edit/",
+        views.edit_project,
+        name="edit_project",
+    ),
+
+    path(
         "projects/applications/<str:application_id>/review/",
         views.review_project_application,
         name="review_project_application",

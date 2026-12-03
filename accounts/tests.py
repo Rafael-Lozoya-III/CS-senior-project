@@ -4,9 +4,19 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import RequestFactory, SimpleTestCase
+from django.contrib.auth.models import User
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from accounts import views
+from accounts.forms import ProjectForm
+from accounts.models import (
+    Project,
+    ProjectApplication,
+    ProjectSkillRequirement,
+    Interest,
+    Skill,
+    StudentProfile,
+)
 
 
 class ProfileSuggestionViewTests(SimpleTestCase):
@@ -84,3 +94,130 @@ class ProfileSuggestionViewTests(SimpleTestCase):
                 "interests": ["interest-1"],
             },
         )
+
+
+class ProjectDetailSkillDisplayTests(TestCase):
+    def test_project_detail_displays_core_and_supporting_skills(self):
+        visitor = User.objects.create_user(username="visitor")
+        StudentProfile.objects.create(user=visitor)
+        creator = User.objects.create_user(username="creator")
+        project = Project.objects.create(
+            title="Design Collaboration App",
+            description="A mock project.",
+            creator=creator,
+        )
+        figma = Skill.objects.create(name="Figma")
+        css = Skill.objects.create(name="CSS")
+        ProjectSkillRequirement.objects.create(
+            project=project,
+            skill=figma,
+            min_level=2,
+            is_core=True,
+        )
+        ProjectSkillRequirement.objects.create(
+            project=project,
+            skill=css,
+            min_level=3,
+            is_core=False,
+        )
+        self.client.force_login(visitor)
+
+        response = self.client.get(f"/projects/{project.pk}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Core Skills")
+        self.assertContains(response, "Figma")
+        self.assertContains(response, "Supporting Skills")
+        self.assertContains(response, "CSS")
+        self.assertContains(response, "Intermediate")
+        self.assertContains(response, "Advanced")
+
+
+class ProjectRequirementLevelTests(TestCase):
+    def setUp(self):
+        self.creator = User.objects.create_user(username="creator")
+        self.member = User.objects.create_user(username="member")
+        self.outsider = User.objects.create_user(username="outsider")
+        StudentProfile.objects.create(user=self.creator)
+        StudentProfile.objects.create(user=self.member)
+        self.project = Project.objects.create(
+            title="Design Project",
+            description="Project description",
+            creator=self.creator,
+        )
+        self.figma = Skill.objects.create(name="Figma")
+        self.css = Skill.objects.create(name="CSS")
+
+    def test_project_form_saves_minimum_skill_levels(self):
+        form = ProjectForm(
+            data={
+                "title": "Design Project",
+                "description": "Project description",
+                "max_members": 4,
+                f"core_skill_{self.figma.pk}": "on",
+                f"core_level_{self.figma.pk}": "3",
+                f"supporting_skill_{self.css.pk}": "on",
+                f"supporting_level_{self.css.pk}": "2",
+            },
+            user=self.creator,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+        project = form.save(commit=False)
+        project.creator = self.creator
+        project.save()
+        form.save_m2m()
+        form.save_requirements(project)
+
+        requirements = {
+            requirement.skill.name: requirement
+            for requirement in project.skill_requirements.all()
+        }
+        self.assertEqual(requirements["Figma"].min_level, 3)
+        self.assertTrue(requirements["Figma"].is_core)
+        self.assertEqual(requirements["CSS"].min_level, 2)
+        self.assertFalse(requirements["CSS"].is_core)
+
+    def test_accepted_member_can_edit_project_and_skill_levels(self):
+        ProjectApplication.objects.create(
+            project=self.project,
+            applicant=self.member,
+            status="accepted",
+        )
+        self.client.force_login(self.member)
+
+        response = self.client.post(
+            f"/projects/{self.project.pk}/edit/",
+            {
+                "title": "Updated Design Project",
+                "description": "Updated description",
+                "max_members": 5,
+                f"core_skill_{self.figma.pk}": "on",
+                f"core_level_{self.figma.pk}": "3",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.title, "Updated Design Project")
+        requirement = self.project.skill_requirements.get(skill=self.figma)
+        self.assertEqual(requirement.min_level, 3)
+        self.assertTrue(requirement.is_core)
+
+    def test_nonmember_cannot_edit_project(self):
+        self.client.force_login(self.outsider)
+
+        response = self.client.get(f"/projects/{self.project.pk}/edit/")
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_create_form_renders_inline_interest_and_skill_choices(self):
+        Interest.objects.create(name="AI")
+        self.client.force_login(self.creator)
+
+        response = self.client.get("/projects/create/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="project-interest-option"')
+        self.assertContains(response, 'class="project-skill-checkbox"')
+        self.assertContains(response, "AI")

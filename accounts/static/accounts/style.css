@@ -2,7 +2,7 @@
 /* Team Match CSS - imports are ordered to preserve existing styles. */
 @import url("css/01-base.css");
 @import url("css/02-profile.css");
-@import url("css/03-discover.css");
+@import url("css/03-discover.css?v=20261203-project-layout");
 @import url("css/04-auth-original.css");
 @import url("css/05-professor.css");
 @import url("css/06-discover-additions.css");

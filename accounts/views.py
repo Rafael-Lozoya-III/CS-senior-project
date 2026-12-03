@@ -131,7 +131,6 @@ def discover(request):
             | Q(class_group__members=request.user)
         )
         .select_related("creator", "class_group")
-        .prefetch_related("interests")
         .distinct()
         .order_by("-created_at")
     )
@@ -217,6 +216,20 @@ def project_detail(request, project_id):
     ):
         raise Http404
 
+    skill_requirements = list(
+        project.skill_requirements.select_related("skill")
+    )
+    core_skills = [
+        requirement
+        for requirement in skill_requirements
+        if requirement.is_core
+    ]
+    supporting_skills = [
+        requirement
+        for requirement in skill_requirements
+        if not requirement.is_core
+    ]
+
     applications = []
 
     if project.creator_id == request.user.id:
@@ -234,6 +247,7 @@ def project_detail(request, project_id):
     can_view_candidates = (
         project.creator_id == request.user.id or is_project_member
     )
+    can_edit_project = project.creator_id == request.user.id or is_project_member
     candidate_matches = []
     sort_candidates_by_match = request.GET.get("candidate_sort") == "match"
 
@@ -259,10 +273,9 @@ def project_detail(request, project_id):
                 ]
             )
         )
-        requirements = project.skill_requirements.select_related("skill")
         candidate_matches = rank_candidates(
             candidates,
-            requirements,
+            skill_requirements,
             team_members=team_members,
         )
 
@@ -289,12 +302,15 @@ def project_detail(request, project_id):
         "accounts/project_detail.html",
         {
             "project": project,
+            "core_skills": core_skills,
+            "supporting_skills": supporting_skills,
             "applications": applications,
             "accepted_members": accepted_members,
             "member_count": member_count,
             "user_application": user_application,
             "candidate_matches": candidate_matches,
             "can_view_candidates": can_view_candidates,
+            "can_edit_project": can_edit_project,
             "sort_candidates_by_match": sort_candidates_by_match,
         },
     )
@@ -394,7 +410,52 @@ def create_project(request):
     return render(
         request,
         "accounts/create_project.html",
-        {"form": form},
+        {
+            "form": form,
+            "core_skill_rows": form.core_skill_rows,
+            "supporting_skill_rows": form.supporting_skill_rows,
+            "is_edit": False,
+        },
+    )
+
+
+@login_required
+def edit_project(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+    is_member = ProjectApplication.objects.filter(
+        project=project,
+        applicant=request.user,
+        status="accepted",
+    ).exists()
+    if project.creator_id != request.user.id and not is_member:
+        raise PermissionDenied
+
+    if request.method == "POST":
+        form = ProjectForm(
+            request.POST,
+            instance=project,
+            user=request.user,
+        )
+        if form.is_valid():
+            with transaction.atomic():
+                project = form.save(commit=False)
+                project.save()
+                form.save_m2m()
+                form.save_requirements(project)
+            return redirect("project_detail", project_id=project.id)
+    else:
+        form = ProjectForm(instance=project, user=request.user)
+
+    return render(
+        request,
+        "accounts/create_project.html",
+        {
+            "form": form,
+            "core_skill_rows": form.core_skill_rows,
+            "supporting_skill_rows": form.supporting_skill_rows,
+            "is_edit": True,
+            "project": project,
+        },
     )
 
 

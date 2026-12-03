@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Create Project - Team Match{% endblock %}
+{% block title %}{% if is_edit %}Edit Project{% else %}Create Project{% endif %} - Team Match{% endblock %}
 
 {% block content %}
 
@@ -12,10 +12,14 @@
 
     <section class="create-project-card">
 
-        <h1 class="page-title">Create a Project</h1>
+        <h1 class="page-title">{% if is_edit %}Edit Project{% else %}Create a Project{% endif %}</h1>
 
         <p class="page-subtitle">
-            Share your project idea and start building a team.
+            {% if is_edit %}
+                Update project details and teammate skill requirements.
+            {% else %}
+                Share your project idea and start building a team.
+            {% endif %}
         </p>
 
         <form method="post" class="create-project-form">
@@ -27,7 +31,8 @@
                 </div>
             {% endif %}
 
-            {% for field in form %}
+            {% for field in form.project_fields %}
+                {% if field.name != "interests" %}
                 <div class="project-form-group">
 
                     <label for="{{ field.id_for_label }}">
@@ -47,15 +52,86 @@
                     {% endif %}
 
                 </div>
+                {% endif %}
             {% endfor %}
 
+            <section class="project-form-group">
+                <label>{{ form.interests.label }}</label>
+                {% if form.interests.help_text %}
+                    <small>{{ form.interests.help_text }}</small>
+                {% endif %}
+                <div class="project-interest-options">
+                    {% for checkbox in form.interests %}
+                        <label class="project-interest-option">
+                            {{ checkbox.tag }}
+                            <span>{{ checkbox.choice_label }}</span>
+                        </label>
+                    {% empty %}
+                        <p>No interests are available.</p>
+                    {% endfor %}
+                </div>
+                {% if form.interests.errors %}
+                    <div class="form-errors">{{ form.interests.errors }}</div>
+                {% endif %}
+            </section>
+
+            <section class="project-skill-requirements">
+                <h2>Core skills</h2>
+                <p>Skills every teammate should have, with their minimum proficiency.</p>
+                <div class="project-skill-list">
+                    {% for row in core_skill_rows %}
+                        <div class="project-skill-row">
+                            <label class="project-skill-checkbox" for="{{ row.checkbox.id_for_label }}">
+                                {{ row.checkbox }}
+                                <span>{{ row.name }}</span>
+                            </label>
+                            <label class="project-skill-level" for="{{ row.level.id_for_label }}">
+                                Minimum level
+                                {{ row.level }}
+                            </label>
+                            {% if row.checkbox.errors or row.level.errors %}
+                                <div class="form-errors">
+                                    {{ row.checkbox.errors }}
+                                    {{ row.level.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="project-skill-requirements">
+                <h2>Supporting skills</h2>
+                <p>Additional skills that would help the project, with their minimum proficiency.</p>
+                <div class="project-skill-list">
+                    {% for row in supporting_skill_rows %}
+                        <div class="project-skill-row">
+                            <label class="project-skill-checkbox" for="{{ row.checkbox.id_for_label }}">
+                                {{ row.checkbox }}
+                                <span>{{ row.name }}</span>
+                            </label>
+                            <label class="project-skill-level" for="{{ row.level.id_for_label }}">
+                                Minimum level
+                                {{ row.level }}
+                            </label>
+                            {% if row.checkbox.errors or row.level.errors %}
+                                <div class="form-errors">
+                                    {{ row.checkbox.errors }}
+                                    {{ row.level.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
             <div class="project-form-actions">
-                <a href="{% url 'discover' %}" class="project-cancel-button">
+                <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% else %}{% url 'discover' %}{% endif %}" class="project-cancel-button">
                     Cancel
                 </a>
 
                 <button type="submit" class="create-project-button">
-                    Create Project
+                    {% if is_edit %}Save Changes{% else %}Create Project{% endif %}
                 </button>
             </div>
 
