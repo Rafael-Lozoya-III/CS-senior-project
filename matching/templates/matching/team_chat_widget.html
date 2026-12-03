@@ -1,0 +1,111 @@
+<div class="team-chat-widget" data-chat-url="{% url 'team_match_chat' %}">
+    <button
+        class="team-chat-launcher"
+        type="button"
+        aria-expanded="false"
+        aria-controls="team-chat-panel"
+    >
+        <span aria-hidden="true">✦</span>
+        <span>Team Match AI</span>
+    </button>
+
+    <section class="team-chat-panel" id="team-chat-panel" aria-label="Team Match AI chat" hidden>
+        <header class="team-chat-panel-header">
+            <div>
+                <strong>Team Match AI</strong>
+                <span>Find a team that fits your goals</span>
+            </div>
+            <button class="team-chat-close" type="button" aria-label="Close chat">×</button>
+        </header>
+
+        <div class="team-chat-history" role="log" aria-live="polite" aria-relevant="additions text">
+            <p class="team-chat-welcome">Tell me what you enjoy or a skill you want to improve. I’ll help you explore project teams.</p>
+        </div>
+
+        <form class="team-chat-form">
+            {% csrf_token %}
+            <label class="team-chat-sr-only" for="team-chat-input">Message the team assistant</label>
+            <textarea class="team-chat-input" id="team-chat-input" name="message" rows="2" maxlength="2000" required placeholder="Ask about teams or a learning goal..."></textarea>
+            <div class="team-chat-form-footer">
+                <p class="team-chat-status" role="status"></p>
+                <button class="team-chat-submit" type="submit" aria-label="Send message">Send</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".team-chat-widget").forEach(function (widget) {
+        const launcher = widget.querySelector(".team-chat-launcher");
+        const panel = widget.querySelector(".team-chat-panel");
+        const closeButton = widget.querySelector(".team-chat-close");
+        const form = widget.querySelector(".team-chat-form");
+        const input = widget.querySelector(".team-chat-input");
+        const history = widget.querySelector(".team-chat-history");
+        const status = widget.querySelector(".team-chat-status");
+        const submit = widget.querySelector(".team-chat-submit");
+        function addMessage(role, content) {
+            const article = document.createElement("article");
+            article.className = "team-chat-message team-chat-message-" + role;
+            const label = document.createElement("strong");
+            label.textContent = role === "assistant" ? "Team Match AI" : "You";
+            const text = document.createElement("p");
+            text.textContent = content;
+            article.append(label, text);
+            history.appendChild(article);
+            history.scrollTop = history.scrollHeight;
+        }
+
+        function openChat() {
+            panel.hidden = false;
+            launcher.setAttribute("aria-expanded", "true");
+            input.focus();
+        }
+
+        function closeChat() {
+            panel.hidden = true;
+            launcher.setAttribute("aria-expanded", "false");
+            launcher.focus();
+        }
+
+        launcher.addEventListener("click", openChat);
+        closeButton.addEventListener("click", closeChat);
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const message = input.value.trim();
+            if (!message) {
+                return;
+            }
+
+            addMessage("user", message);
+            input.value = "";
+            submit.disabled = true;
+            status.textContent = "Finding a helpful answer…";
+
+            try {
+                const response = await fetch(widget.dataset.chatUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": form.querySelector("[name=csrfmiddlewaretoken]").value
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || "The assistant could not respond.");
+                }
+                addMessage("assistant", result.reply);
+                status.textContent = "";
+            } catch (error) {
+                status.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+                input.focus();
+            }
+        });
+    });
+});
+</script>

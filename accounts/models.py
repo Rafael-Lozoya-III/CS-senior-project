@@ -59,6 +59,11 @@ class TeacherProfile(models.Model):
 class Project(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
+    interests = models.ManyToManyField(
+        "Interest",
+        blank=True,
+        related_name="projects",
+    )
 
     creator = models.ForeignKey(
         User,

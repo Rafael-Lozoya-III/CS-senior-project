@@ -3,7 +3,13 @@ from boards.models import Class
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import StudentProfile, Skill, Interest, Project
+from .models import (
+    Interest,
+    Project,
+    ProjectSkillRequirement,
+    Skill,
+    StudentProfile,
+)
 
 
 
@@ -158,11 +164,25 @@ class ClassForm(forms.ModelForm):
         }
 
 class ProjectForm(forms.ModelForm):
+    core_skills = forms.ModelMultipleChoiceField(
+        queryset=Skill.objects.all().order_by("name"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Skills every teammate should have.",
+    )
+    supporting_skills = forms.ModelMultipleChoiceField(
+        queryset=Skill.objects.all().order_by("name"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Additional skills that would help the project.",
+    )
+
     class Meta:
         model = Project
         fields = [
             "title",
             "description",
+            "interests",
             "class_group",
             "max_members",
         ]
@@ -170,12 +190,14 @@ class ProjectForm(forms.ModelForm):
         labels = {
             "title": "Project Title",
             "description": "Description",
+            "interests": "Project Interests",
             "class_group": "Class (Optional)",
             "max_members": "Maximum Team Members",
         }
 
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
+            "interests": forms.CheckboxSelectMultiple(),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -196,4 +218,36 @@ class ProjectForm(forms.ModelForm):
         self.fields["max_members"].widget.attrs.update({
             "min": 2,
             "max": 10,
-})
+        })
+
+    def clean(self):
+        cleaned_data = super().clean()
+        core_skills = cleaned_data.get("core_skills", [])
+        supporting_skills = cleaned_data.get("supporting_skills", [])
+
+        if set(core_skills) & set(supporting_skills):
+            self.add_error(
+                "supporting_skills",
+                "A skill cannot be both core and supporting.",
+            )
+
+        return cleaned_data
+
+    def save_requirements(self, project):
+        requirements = [
+            ProjectSkillRequirement(
+                project=project,
+                skill=skill,
+                is_core=True,
+            )
+            for skill in self.cleaned_data["core_skills"]
+        ]
+        requirements.extend(
+            ProjectSkillRequirement(
+                project=project,
+                skill=skill,
+                is_core=False,
+            )
+            for skill in self.cleaned_data["supporting_skills"]
+        )
+        ProjectSkillRequirement.objects.bulk_create(requirements)
