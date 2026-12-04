@@ -9,7 +9,8 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse, request
+from django.http import Http404, JsonResponse
+from matching.services import rank_candidates
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -39,6 +40,7 @@ from .models import (
     CalendarEvent,
 )
 
+from matching.services import rank_candidates
 
 @login_required
 def profile(request):
@@ -280,14 +282,60 @@ def suggest_profile(request):
         )
 
 
+
 @login_required
 def discover(request):
-    projects = Project.objects.filter(
-        class_group__isnull=True
-    ).select_related(
-        "creator",
-        "class_group",
-    ).order_by("-created_at")
+    projects = list(
+        Project.objects.filter(
+            class_group__isnull=True
+        ).select_related(
+            "creator",
+            "class_group",
+        ).order_by("-created_at")
+    )
+
+    sort_by_match = request.GET.get("sort") == "match"
+
+    student_profile = StudentProfile.objects.filter(
+        user=request.user
+    ).first()
+
+    if student_profile:
+        for project in projects:
+            requirements = project.skill_requirements.select_related(
+                "skill"
+            )
+
+            accepted_member_ids = list(
+                project.applications.filter(
+                    status="accepted"
+                ).values_list("applicant_id", flat=True)
+            )
+
+            team_members = StudentProfile.objects.filter(
+                user_id__in=[
+                    project.creator_id,
+                    *accepted_member_ids,
+                ]
+            )
+
+            results = rank_candidates(
+                [student_profile],
+                requirements,
+                team_members=team_members,
+            )
+
+            project.match_result = results[0] if results else None
+
+    if sort_by_match and student_profile:
+        projects.sort(
+            key=lambda project: (
+                project.match_result is None
+                or not project.match_result.eligible,
+                -project.match_result.score
+                if project.match_result else 0,
+            )
+        )
 
     students = StudentProfile.objects.all().order_by(
         "user__username"
@@ -299,8 +347,13 @@ def discover(request):
         {
             "projects": projects,
             "students": students,
+            "sort_by_match": (
+                sort_by_match and student_profile is not None
+            ),
+            "matching_available": student_profile is not None,
         },
     )
+
 
 
 
@@ -413,6 +466,13 @@ def project_detail(request, project_id):
         id=project_id,
     )
 
+    if (
+        project.class_group_id
+        and project.creator_id != request.user.id
+        and not project.class_group.members.filter(pk=request.user.pk).exists()
+    ):
+        raise Http404
+
     applications = []
 
     if project.creator_id == request.user.id:
@@ -423,6 +483,53 @@ def project_detail(request, project_id):
     accepted_members = project.applications.filter(
         status="accepted"
     ).select_related("applicant")
+
+    is_project_member = accepted_members.filter(
+        applicant=request.user
+    ).exists()
+    can_view_candidates = (
+        project.creator_id == request.user.id or is_project_member
+    )
+    candidate_matches = []
+    sort_candidates_by_match = request.GET.get("candidate_sort") == "match"
+
+    if can_view_candidates:
+        active_applicant_ids = project.applications.filter(
+            status__in=["pending", "accepted"],
+        ).values_list("applicant_id", flat=True)
+        candidate_profiles = StudentProfile.objects.exclude(
+            user=project.creator,
+        ).exclude(user_id__in=active_applicant_ids)
+
+        if project.class_group_id:
+            candidate_profiles = candidate_profiles.filter(
+                user__enrolled_classes=project.class_group,
+            )
+
+        candidates = list(candidate_profiles.select_related("user"))
+        team_members = list(
+            StudentProfile.objects.filter(
+                user__in=[
+                    project.creator,
+                    *accepted_members.values_list("applicant", flat=True),
+                ]
+            )
+        )
+        requirements = project.skill_requirements.select_related("skill")
+        candidate_matches = rank_candidates(
+            candidates,
+            requirements,
+            team_members=team_members,
+        )
+
+        if not sort_candidates_by_match:
+            candidate_matches.sort(
+                key=lambda result: (
+                    result.student.user.first_name.lower(),
+                    result.student.user.last_name.lower(),
+                    result.student.user.username.lower(),
+                )
+            )
 
     member_count = accepted_members.count() + 1
 
@@ -457,6 +564,9 @@ def project_detail(request, project_id):
             "user_application": user_application,
             "back_source": back_source,
             "can_access_chat": can_access_chat,
+            "candidate_matches": candidate_matches,
+            "can_view_candidates": can_view_candidates,
+            "sort_candidates_by_match": sort_candidates_by_match,
         },
     )
 
@@ -803,11 +913,9 @@ def create_project(request):
 
     if request.method == "POST":
         form = ProjectForm(request.POST, user=request.user)
-
         if form.is_valid():
             project = form.save(commit=False)
             project.creator = request.user
-
             if project.class_group:
                 if not project.class_group.members.filter(
                     id=request.user.id
@@ -816,6 +924,10 @@ def create_project(request):
 
             with transaction.atomic():
                 project.save()
+
+                # Save project interests and skill requirements.
+                form.save_m2m()
+                form.save_requirements(project)
 
                 if project.class_group:
                     team = Team.objects.create(
@@ -876,6 +988,13 @@ def apply_to_project(request, project_id):
         raise PermissionDenied
 
     project = get_object_or_404(Project, id=project_id)
+
+    if (
+        project.class_group_id
+        and project.creator_id != request.user.id
+        and not project.class_group.members.filter(pk=request.user.pk).exists()
+    ):
+        raise Http404
 
     if project.creator_id == request.user.id:
         messages.error(
@@ -945,15 +1064,6 @@ def apply_to_project(request, project_id):
         messages.error(
             request,
             "This project is already full."
-        )
-        return redirect("project_detail", project_id=project.id)
-
-    if project.class_group and not project.class_group.members.filter(
-        id=request.user.id
-    ).exists():
-        messages.error(
-            request,
-            "You must belong to this class to apply."
         )
         return redirect("project_detail", project_id=project.id)
 

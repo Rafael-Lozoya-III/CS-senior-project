@@ -1,6 +1,9 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 import factory
+import json
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from accounts.models import (
     Project,
@@ -9,7 +12,11 @@ from accounts.models import (
     StudentProfile,
     StudentSkill,
 )
-from matching.services import rank_candidates, rank_project_candidates
+from matching.services import (
+    rank_candidates,
+    rank_project_candidates,
+)
+from matching import views
 
 
 class UserFactory(factory.django.DjangoModelFactory):
@@ -175,3 +182,50 @@ class MatchingAlgorithmTests(TestCase):
         self.assertTrue(results[0].eligible)
         self.assertEqual(results[0].score, 0)
         self.assertEqual(results[0].missing_core, [])
+
+
+class TeamMatchChatViewTests(SimpleTestCase):
+    def setUp(self):
+        self.request_factory = RequestFactory()
+        self.user = SimpleNamespace(is_authenticated=True, pk="student-1")
+
+    def make_request(self, message):
+        request = self.request_factory.post(
+            "/team-match/",
+            data=json.dumps({"message": message}),
+            content_type="application/json",
+        )
+        request.user = self.user
+        request.session = {}
+        return request
+
+    def test_rejects_empty_message(self):
+        with patch.object(views.StudentProfile.objects, "filter") as profile_filter:
+            profile_filter.return_value.exists.return_value = True
+            response = views.team_match_chat(self.make_request("  "))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(json.loads(response.content), {"error": "Enter a message first."})
+
+    def test_returns_assistant_reply_without_persisting_chat_history(self):
+        request = self.make_request("Find a team where I can improve Python.")
+        result = SimpleNamespace(final_output="Try the Python project team.")
+
+        with (
+            patch.object(views.StudentProfile.objects, "filter") as profile_filter,
+            patch("matching.views.build_team_chat_agent", return_value=object()),
+            patch("matching.views.AgentRunner.run_sync", return_value=result) as run_sync,
+        ):
+            profile_filter.return_value.exists.return_value = True
+            response = views.team_match_chat(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            json.loads(response.content),
+            {"reply": "Try the Python project team."},
+        )
+        self.assertNotIn("team_match_chat_history", request.session)
+        run_sync.assert_called_once_with(
+            run_sync.call_args.args[0],
+            [{"role": "user", "content": "Find a team where I can improve Python."}],
+        )

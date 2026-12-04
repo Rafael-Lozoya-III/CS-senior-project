@@ -118,6 +118,20 @@
             >
                 Filter: All
             </button>
+
+            {% if matching_available %}
+                <form method="get">
+                    {% if sort_by_match %}
+                        <button class="filter-button" type="submit">
+                            Sort by newest
+                        </button>
+                    {% else %}
+                        <button class="filter-button" type="submit" name="sort" value="match">
+                            Sort by match
+                        </button>
+                    {% endif %}
+                </form>
+            {% endif %}
         </div>
 
         <div id="discover-filter-options" class="discover-filter-options" hidden>
@@ -171,6 +185,9 @@
                                 {{ project.creator.get_full_name|default:project.creator.username }}
                             </a>
                         </span>
+                        {% for interest in project.interests.all %}
+                            <span class="tag">{{ interest.name }}</span>
+                        {% endfor %}
                     </div>
 
                     <div class="project-footer">
@@ -178,6 +195,15 @@
                             <span aria-hidden="true">◉</span>
                             Team capacity: {{ project.max_members }}
                         </span>
+
+                        {% if sort_by_match and project.match_result %}
+                            <span class="project-availability">
+                                Match score: {{ project.match_result.score }}
+                                {% if not project.match_result.eligible %}
+                                    · Missing core skills
+                                {% endif %}
+                            </span>
+                        {% endif %}
 
                         <a href="{% url 'project_detail' project.id %}"
                            class="project-link">
@@ -332,6 +358,10 @@
     </section>
 
 </div>
+
+{% if not request.user.teacherprofile %}
+    {% include "matching/team_chat_widget.html" %}
+{% endif %}
 
 {% endblock %}
 

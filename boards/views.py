@@ -238,7 +238,8 @@ def thread_detail(request, slug):
                 try:
                     post.parent = Post.objects.get(
                         id=parent_id,
-                        thread=thread
+                        thread=thread,
+                        parent__isnull=True,
                     )
                 except Post.DoesNotExist:
                     pass

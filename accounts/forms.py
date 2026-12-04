@@ -1,13 +1,18 @@
 from django import forms
 from boards.models import Class
-from django.utils.text import slugify
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import StudentProfile, Skill, Interest, Project, CalendarEvent
-
+from .models import (
+    CalendarEvent,
+    Interest,
+    Project,
+    ProjectSkillRequirement,
+    Skill,
+    StudentProfile,
+)
 
 
 class StudentProfileForm(forms.ModelForm):
@@ -160,22 +165,26 @@ class ClassForm(forms.ModelForm):
             }),
         }
 
-    def clean_name(self):
-        name = self.cleaned_data["name"]
-
-        if Class.objects.filter(slug=slugify(name)).exists():
-            raise forms.ValidationError(
-                "A class with this name already exists."
-            )
-
-        return name
-
 class ProjectForm(forms.ModelForm):
+    core_skills = forms.ModelMultipleChoiceField(
+        queryset=Skill.objects.all().order_by("name"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Skills every teammate should have.",
+    )
+    supporting_skills = forms.ModelMultipleChoiceField(
+        queryset=Skill.objects.all().order_by("name"),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Additional skills that would help the project.",
+    )
+
     class Meta:
         model = Project
         fields = [
             "title",
             "description",
+            "interests",
             "class_group",
             "max_members",
         ]
@@ -183,12 +192,14 @@ class ProjectForm(forms.ModelForm):
         labels = {
             "title": "Project Title",
             "description": "Description",
+            "interests": "Project Interests",
             "class_group": "Class (Optional)",
             "max_members": "Maximum Team Members",
         }
 
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
+            "interests": forms.CheckboxSelectMultiple(),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -209,7 +220,41 @@ class ProjectForm(forms.ModelForm):
         self.fields["max_members"].widget.attrs.update({
             "min": 2,
             "max": 10,
-})
+        })
+
+    def clean(self):
+        cleaned_data = super().clean()
+        core_skills = cleaned_data.get("core_skills", [])
+        supporting_skills = cleaned_data.get("supporting_skills", [])
+
+        if set(core_skills) & set(supporting_skills):
+            self.add_error(
+                "supporting_skills",
+                "A skill cannot be both core and supporting.",
+            )
+
+        return cleaned_data
+
+    def save_requirements(self, project):
+        requirements = [
+            ProjectSkillRequirement(
+                project=project,
+                skill=skill,
+                is_core=True,
+            )
+            for skill in self.cleaned_data["core_skills"]
+        ]
+
+        requirements.extend(
+            ProjectSkillRequirement(
+                project=project,
+                skill=skill,
+                is_core=False,
+            )
+            for skill in self.cleaned_data["supporting_skills"]
+        )
+
+        ProjectSkillRequirement.objects.bulk_create(requirements)
 
 
 class CalendarEventForm(forms.ModelForm):
@@ -237,7 +282,7 @@ class CalendarEventForm(forms.ModelForm):
                 }
             ),
         }
-        
+
     def clean_date(self):
         event_date = self.cleaned_data["date"]
 
@@ -247,4 +292,3 @@ class CalendarEventForm(forms.ModelForm):
             )
 
         return event_date
-

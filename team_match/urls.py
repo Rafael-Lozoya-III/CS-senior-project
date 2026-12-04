@@ -20,15 +20,18 @@ from django.contrib.auth import views
 from django.urls import include, path
 from accounts import views as account_views
 
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
+    path("team-match/", include("matching.urls")),
     path("boards/", include("boards.urls")),
     path("notifications/", include("notifications.urls")),
+
     path(
-    "projects/<str:project_id>/delete/",
-    account_views.delete_project,
-    name="delete_project",
+        "projects/<str:project_id>/delete/",
+        account_views.delete_project,
+        name="delete_project",
     ),
     path(
         "students/<str:username>/friend-request/",
@@ -44,7 +47,7 @@ urlpatterns = [
         "students/<str:username>/remove-friend/",
         account_views.remove_friend,
         name="remove_friend",
-        ),
+    ),
     path(
         "students/<str:username>/cancel-friend-request/",
         account_views.cancel_friend_request,
@@ -75,4 +78,4 @@ urlpatterns = [
         account_views.respond_message_request,
         name="respond_message_request",
     ),
-    ]
+]

@@ -60,6 +60,11 @@ class TeacherProfile(models.Model):
 class Project(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
+    interests = models.ManyToManyField(
+        "Interest",
+        blank=True,
+        related_name="projects",
+    )
 
     creator = models.ForeignKey(
         User,
@@ -371,5 +376,3 @@ class PrivateMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender.username}: {self.body[:50]}"
-
-    

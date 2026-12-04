@@ -62,6 +62,17 @@
         <p>{{ project.description }}</p>
     </div>
 
+    {% if project.interests.all %}
+        <div class="project-detail-section">
+            <h2>Interests</h2>
+            <div class="tags">
+                {% for interest in project.interests.all %}
+                    <span class="tag">{{ interest.name }}</span>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
     <!-- Project Creator -->
     <div class="project-detail-section">
         <h2>Project Creator</h2>
@@ -174,6 +185,47 @@
         </div>
     {% endif %}
 
+    {% if can_view_candidates %}
+        <div class="project-detail-section">
+            <h2>Potential Teammates</h2>
+            <p>Browse students who have not applied to this project.</p>
+
+            <div class="project-detail-actions">
+                {% if sort_candidates_by_match %}
+                    <a class="apply-button" href="{% url 'project_detail' project.id %}">
+                        Sort by name
+                    </a>
+                {% else %}
+                    <a class="apply-button" href="{% url 'project_detail' project.id %}?candidate_sort=match">
+                        Sort by match score
+                    </a>
+                {% endif %}
+            </div>
+
+            {% if not project.skill_requirements.exists %}
+                <p>Add core or supporting skills to this project to get more useful match scores.</p>
+            {% endif %}
+
+            {% for match in candidate_matches %}
+                <div class="project-application-row">
+                    <span class="tag">
+                        {{ match.student.user.get_full_name|default:match.student.user.username }}
+                    </span>
+                    <span>
+                        Score: {{ match.score }}
+                        {% if match.eligible %}
+                            · Meets core skills
+                        {% else %}
+                            · Missing: {{ match.missing_core|join:", " }}
+                        {% endif %}
+                    </span>
+                </div>
+            {% empty %}
+                <p>No other students are available to recommend right now.</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <!-- Application Actions -->
     <div class="project-detail-actions">
 
@@ -238,5 +290,9 @@
     </div>
 
 </section>
+
+{% if not request.user.teacherprofile %}
+    {% include "matching/team_chat_widget.html" %}
+{% endif %}
 
 {% endblock %}
