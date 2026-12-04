@@ -1,4 +1,6 @@
+
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Create Project - Team Match{% endblock %}
 
@@ -7,16 +9,24 @@
 <div class="create-project-page">
 
     <a href="{% url 'discover' %}" class="back-link">
-        &larr; Back to Discovery
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Discovery
     </a>
 
     <section class="create-project-card">
 
-        <h1 class="page-title">Create a Project</h1>
+        <div class="cp-header">
+            <div class="cp-header-icon">
+                <i class="fa-solid fa-folder-plus"></i>
+            </div>
 
-        <p class="page-subtitle">
-            Share your project idea and start building a team.
-        </p>
+            <div>
+                <h1 class="page-title">Create a Project</h1>
+                <p class="page-subtitle">
+                    Great ideas start with the right team.
+                </p>
+            </div>
+        </div>
 
         <form method="post" class="create-project-form">
             {% csrf_token %}
@@ -27,17 +37,91 @@
                 </div>
             {% endif %}
 
+            <div class="cp-section-heading">
+                <span>01</span>
+                Project Information
+            </div>
+
             {% for field in form %}
+
+                {% if field.name == "class_group" %}
+                    <div class="cp-section-heading">
+                        <span>02</span>
+                        Team Settings
+                    </div>
+                {% endif %}
+
+                {% if field.name == "core_skills" %}
+                    <div class="cp-section-heading">
+                        <span>03</span>
+                        Team Requirements
+                    </div>
+                {% endif %}
+
                 <div class="project-form-group">
 
-                    <label for="{{ field.id_for_label }}">
-                        {{ field.label }}
-                    </label>
+                    {% if field.name == "interests" or field.name == "core_skills" or field.name == "supporting_skills" %}
 
-                    {{ field }}
+                        <fieldset class="cp-fieldset">
+
+                            <legend>{{ field.label }}</legend>
+
+                            <details class="cp-multiselect">
+
+                                <summary>
+                                    <span class="cp-selection-label">
+                                        Select {{ field.label|lower }}
+                                    </span>
+
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </summary>
+
+                                <div class="cp-dropdown-content">
+
+                                    <input
+                                        type="search"
+                                        class="cp-search"
+                                        placeholder="Search options..."
+                                        aria-label="Search {{ field.label }}"
+                                    >
+
+                                    <div class="cp-options">
+                                        {% for option in field %}
+                                            <div class="cp-option">
+                                                {{ option.tag }}
+                                                <label for="{{ option.id_for_label }}">
+                                                    {{ option.choice_label }}
+                                                </label>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+
+                                    <p class="cp-no-results" hidden>
+                                        No matching options.
+                                    </p>
+
+                                </div>
+
+                            </details>
+
+                            <div class="cp-selected-tags"></div>
+
+                        </fieldset>
+
+                    {% else %}
+
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                    {% endif %}
 
                     {% if field.help_text %}
-                        <small>{{ field.help_text }}</small>
+                        <small class="cp-help">
+                            {{ field.help_text }}
+                        </small>
                     {% endif %}
 
                     {% if field.errors %}
@@ -47,15 +131,19 @@
                     {% endif %}
 
                 </div>
+
             {% endfor %}
 
             <div class="project-form-actions">
-                <a href="{% url 'discover' %}" class="project-cancel-button">
+                <a href="{% url 'discover' %}"
+                   class="project-cancel-button">
                     Cancel
                 </a>
 
-                <button type="submit" class="create-project-button">
+                <button type="submit"
+                        class="create-project-button">
                     Create Project
+                    <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
 
@@ -64,5 +152,7 @@
     </section>
 
 </div>
+
+<script src="{% static 'accounts/create-project.js' %}" defer></script>
 
 {% endblock %}
