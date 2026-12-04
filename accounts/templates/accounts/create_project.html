@@ -2,28 +2,48 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Create Project - Team Match{% endblock %}
+{% block title %}{% if is_edit %}Edit Project{% else %}Create Project{% endif %} - Team Match{% endblock %}
 
 {% block content %}
 
 <div class="create-project-page">
 
-    <a href="{% url 'discover' %}" class="back-link">
+    <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% else %}{% url 'discover' %}{% endif %}"
+       class="back-link">
         <i class="fa-solid fa-arrow-left"></i>
-        Back to Discovery
+        {% if is_edit %}
+            Back to Project
+        {% else %}
+            Back to Discovery
+        {% endif %}
     </a>
 
     <section class="create-project-card">
 
         <div class="cp-header">
             <div class="cp-header-icon">
-                <i class="fa-solid fa-folder-plus"></i>
+                {% if is_edit %}
+                    <i class="fa-solid fa-pen-to-square"></i>
+                {% else %}
+                    <i class="fa-solid fa-folder-plus"></i>
+                {% endif %}
             </div>
 
             <div>
-                <h1 class="page-title">Create a Project</h1>
+                <h1 class="page-title">
+                    {% if is_edit %}
+                        Edit Project
+                    {% else %}
+                        Create a Project
+                    {% endif %}
+                </h1>
+
                 <p class="page-subtitle">
-                    Great ideas start with the right team.
+                    {% if is_edit %}
+                        Update your project details and team requirements.
+                    {% else %}
+                        Great ideas start with the right team.
+                    {% endif %}
                 </p>
             </div>
         </div>
@@ -42,7 +62,7 @@
                 Project Information
             </div>
 
-            {% for field in form %}
+            {% for field in form.project_fields %}
 
                 {% if field.name == "class_group" %}
                     <div class="cp-section-heading">
@@ -51,44 +71,36 @@
                     </div>
                 {% endif %}
 
-                {% if field.name == "core_skills" %}
-                    <div class="cp-section-heading">
-                        <span>03</span>
-                        Team Requirements
-                    </div>
-                {% endif %}
-
                 <div class="project-form-group">
 
-                    {% if field.name == "interests" or field.name == "core_skills" or field.name == "supporting_skills" %}
+                    {% if field.name == "interests" %}
 
                         <fieldset class="cp-fieldset">
 
                             <legend>{{ field.label }}</legend>
 
-                            <details class="cp-multiselect">
+                            <details class="cp-multiselect"
+                                     data-category="interests">
 
                                 <summary>
                                     <span class="cp-selection-label">
-                                        Select {{ field.label|lower }}
+                                        Select project interests
                                     </span>
-
                                     <i class="fa-solid fa-chevron-down"></i>
                                 </summary>
 
                                 <div class="cp-dropdown-content">
 
-                                    <input
-                                        type="search"
-                                        class="cp-search"
-                                        placeholder="Search options..."
-                                        aria-label="Search {{ field.label }}"
-                                    >
+                                    <input type="search"
+                                           class="cp-search"
+                                           placeholder="Search interests..."
+                                           aria-label="Search interests">
 
                                     <div class="cp-options">
                                         {% for option in field %}
                                             <div class="cp-option">
                                                 {{ option.tag }}
+
                                                 <label for="{{ option.id_for_label }}">
                                                     {{ option.choice_label }}
                                                 </label>
@@ -97,11 +109,10 @@
                                     </div>
 
                                     <p class="cp-no-results" hidden>
-                                        No matching options.
+                                        No matching interests.
                                     </p>
 
                                 </div>
-
                             </details>
 
                             <div class="cp-selected-tags"></div>
@@ -134,17 +145,35 @@
 
             {% endfor %}
 
+            <div class="cp-section-heading">
+                <span>03</span>
+                Team Requirements
+            </div>
+
+            {% include "accounts/partials/project_skill_dropdown.html" with rows=core_skill_rows category="core" heading="Core Skills" help_text="Skills every teammate should have." %}
+
+            {% include "accounts/partials/project_skill_dropdown.html" with rows=supporting_skill_rows category="supporting" heading="Supporting Skills" help_text="Additional skills that would help the project." %}
+
             <div class="project-form-actions">
-                <a href="{% url 'discover' %}"
+
+                <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% else %}{% url 'discover' %}{% endif %}"
                    class="project-cancel-button">
                     Cancel
                 </a>
 
                 <button type="submit"
                         class="create-project-button">
-                    Create Project
-                    <i class="fa-solid fa-arrow-right"></i>
+
+                    {% if is_edit %}
+                        Save Changes
+                        <i class="fa-solid fa-check"></i>
+                    {% else %}
+                        Create Project
+                        <i class="fa-solid fa-arrow-right"></i>
+                    {% endif %}
+
                 </button>
+
             </div>
 
         </form>

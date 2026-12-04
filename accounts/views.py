@@ -40,8 +40,6 @@ from .models import (
     CalendarEvent,
 )
 
-from matching.services import rank_candidates
-
 @login_required
 def profile(request):
     if not StudentProfile.objects.filter(user=request.user).exists():
@@ -73,6 +71,8 @@ def student_public_profile(request, username):
     # Determine where the user opened the profile.
     back_source = request.GET.get("from", "discover")
     back_class = None
+    back_project_url = None
+    back_project_label = None
 
     if back_source == "classroom":
         class_slug = request.GET.get("class_slug")
@@ -97,6 +97,79 @@ def student_public_profile(request, username):
                 if viewer_allowed and student_enrolled:
                     back_class = classroom
 
+    elif back_source in ("project", "workspace"):
+        project_id = request.GET.get("project_id", "")
+
+        if (
+            len(project_id) == 24
+            and all(c in "0123456789abcdefABCDEF" for c in project_id)
+        ):
+            source_project = Project.objects.filter(
+                pk=project_id
+            ).first()
+
+            if source_project:
+                is_owner = (
+                    source_project.creator_id == request.user.id
+                )
+
+                is_member = ProjectApplication.objects.filter(
+                    project=source_project,
+                    applicant=request.user,
+                    status="accepted",
+                ).exists()
+
+                can_view = True
+                can_open_workspace = is_owner or is_member
+
+                if source_project.class_group_id:
+                    enrolled = (
+                        source_project.class_group.members.filter(
+                            pk=request.user.pk
+                        ).exists()
+                    )
+
+                    can_view = is_owner or enrolled
+
+                    can_open_workspace = (
+                        enrolled
+                        and source_project.team_id is not None
+                        and source_project.team.members.filter(
+                            pk=request.user.pk
+                        ).exists()
+                    )
+
+                if back_source == "project" and can_view:
+                    project_from = request.GET.get(
+                        "project_from", "discover"
+                    )
+
+                    if project_from not in (
+                        "home",
+                        "discover",
+                        "my_teams",
+                        "classroom",
+                        "workspace",
+                    ):
+                        project_from = "discover"
+
+                    back_project_url = reverse(
+                        "project_detail",
+                        args=[source_project.pk],
+                    ) + "?from=" + project_from
+
+                    back_project_label = "Back to Project"
+
+                elif (
+                    back_source == "workspace"
+                    and can_open_workspace
+                ):
+                    back_project_url = reverse(
+                        "project_workspace",
+                        args=[source_project.pk],
+                    )
+
+                    back_project_label = "Back to Workspace"
     friend_request = None
     friend_status = "none"
 
@@ -130,7 +203,7 @@ def student_public_profile(request, username):
                 else:
                     friend_status = "rejected"
 
-    
+
     followers = Follow.objects.filter(
         following=student_profile.user,
     ).order_by("-created_at")
@@ -176,6 +249,8 @@ def student_public_profile(request, username):
             "skill_levels": skill_levels,
             "projects": projects,
             "back_class": back_class,
+            "back_project_url": back_project_url,
+            "back_project_label": back_project_label,
             "friend_request": friend_request,
             "friend_status": friend_status,
             "follower_count": follower_count,
@@ -293,6 +368,7 @@ def discover(request):
             "class_group",
         ).order_by("-created_at")
     )
+
 
     sort_by_match = request.GET.get("sort") == "match"
 
@@ -473,6 +549,20 @@ def project_detail(request, project_id):
     ):
         raise Http404
 
+    skill_requirements = list(
+        project.skill_requirements.select_related("skill")
+    )
+    core_skills = [
+        requirement
+        for requirement in skill_requirements
+        if requirement.is_core
+    ]
+    supporting_skills = [
+        requirement
+        for requirement in skill_requirements
+        if not requirement.is_core
+    ]
+
     applications = []
 
     if project.creator_id == request.user.id:
@@ -490,6 +580,16 @@ def project_detail(request, project_id):
     can_view_candidates = (
         project.creator_id == request.user.id or is_project_member
     )
+    can_edit_project = project.creator_id == request.user.id
+
+    if project.class_group_id:
+        can_edit_project = (
+            can_edit_project
+            and project.class_group.members.filter(
+                pk=request.user.pk
+            ).exists()
+        )
+
     candidate_matches = []
     sort_candidates_by_match = request.GET.get("candidate_sort") == "match"
 
@@ -515,10 +615,9 @@ def project_detail(request, project_id):
                 ]
             )
         )
-        requirements = project.skill_requirements.select_related("skill")
         candidate_matches = rank_candidates(
             candidates,
-            requirements,
+            skill_requirements,
             team_members=team_members,
         )
 
@@ -550,7 +649,16 @@ def project_detail(request, project_id):
 
     back_source = request.GET.get("from", "discover")
 
-    if back_source not in ("home", "discover", "my_teams"):
+    if back_source not in (
+        "home",
+        "discover",
+        "my_teams",
+        "classroom",
+        "workspace",
+    ):
+        back_source = "discover"
+
+    if back_source == "classroom" and not project.class_group_id:
         back_source = "discover"
 
     return render(
@@ -558,6 +666,8 @@ def project_detail(request, project_id):
         "accounts/project_detail.html",
         {
             "project": project,
+            "core_skills": core_skills,
+            "supporting_skills": supporting_skills,
             "applications": applications,
             "accepted_members": accepted_members,
             "member_count": member_count,
@@ -566,6 +676,7 @@ def project_detail(request, project_id):
             "can_access_chat": can_access_chat,
             "candidate_matches": candidate_matches,
             "can_view_candidates": can_view_candidates,
+            "can_edit_project": can_edit_project,
             "sort_candidates_by_match": sort_candidates_by_match,
         },
     )
@@ -623,10 +734,10 @@ def manage_class_roster(request, class_id):
         teacher=request.user,
     )
 
-    
+
     if request.method == "POST":
 
-        
+
         if request.POST.get("action") == "remove_student":
             entry_id = request.POST.get("entry_id")
 
@@ -976,7 +1087,107 @@ def create_project(request):
     return render(
         request,
         "accounts/create_project.html",
-        {"form": form},
+        {
+            "form": form,
+            "core_skill_rows": form.core_skill_rows,
+            "supporting_skill_rows": form.supporting_skill_rows,
+            "is_edit": False,
+        },
+    )
+
+
+
+@login_required
+def edit_project(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+
+    # Only the project creator can edit project settings.
+    if project.creator_id != request.user.id:
+        raise PermissionDenied
+
+    # Classroom projects require current class enrollment.
+    if project.class_group_id:
+        if not project.class_group.members.filter(
+            pk=request.user.pk
+        ).exists():
+            raise PermissionDenied
+
+    # Count the creator and accepted team members.
+    member_count = (
+        project.applications.filter(
+            status="accepted"
+        ).exclude(
+            applicant_id=project.creator_id
+        ).count() + 1
+    )
+
+    # Classroom teams may also have directly assigned members.
+    if project.team_id:
+        member_count = max(
+            member_count,
+            project.team.members.count(),
+        )
+
+    if request.method == "POST":
+        form = ProjectForm(
+            request.POST,
+            instance=project,
+            user=request.user,
+        )
+    else:
+        form = ProjectForm(
+            instance=project,
+            user=request.user,
+        )
+
+    # Prevent changing the classroom after project creation.
+    form.fields["class_group"].disabled = True
+    form.fields["class_group"].help_text = (
+        "The classroom cannot be changed after creating a project."
+    )
+
+    if request.method == "POST" and form.is_valid():
+
+        if form.cleaned_data["max_members"] < member_count:
+            form.add_error(
+                "max_members",
+                f"This project already has {member_count} members."
+            )
+
+        else:
+            with transaction.atomic():
+                project = form.save(commit=False)
+                project.save()
+
+                form.save_m2m()
+                form.save_requirements(project)
+
+                # Keep the classroom team name synchronized.
+                if project.team_id:
+                    team = project.team
+                    team.name = project.title
+                    team.save(update_fields=["name"])
+
+            messages.success(
+                request,
+                "Project updated successfully!"
+            )
+
+            return redirect(
+                "project_detail",
+                project_id=project.id,
+            )
+
+    return render(
+        request,
+        "accounts/create_project.html",
+        {
+            "form": form,
+            "core_skill_rows": form.core_skill_rows,
+            "supporting_skill_rows": form.supporting_skill_rows,
+            "is_edit": True,
+            "project": project,
+        },
     )
 
 
@@ -1007,10 +1218,10 @@ def apply_to_project(request, project_id):
         project=project,
         applicant=request.user,
     ).first()
-    
+
     if existing_application:
         if existing_application.status == "rejected":
-        
+
                 if project.class_group and not project.class_group.members.filter(
                     id=request.user.id
                 ).exists():
@@ -1178,7 +1389,7 @@ def review_project_application(request, application_id):
         elif decision == "reject":
             application.status = "rejected"
             application.save(update_fields=["status"])
-        
+
             # Notify the student that their application was rejected.
             Notification.objects.create(
                 recipient=application.applicant,
@@ -1412,8 +1623,15 @@ def delete_project(request, project_id):
 
     project_title = project.title
 
-    # Delete the project and its related records.
-    project.delete()
+    # Preserve the associated classroom team before deleting.
+    linked_team = project.team if project.team_id else None
+
+    with transaction.atomic():
+        project.delete()
+
+        # Remove the associated classroom team.
+        if linked_team:
+            linked_team.delete()
 
     messages.success(
         request,
@@ -1452,7 +1670,7 @@ def send_friend_request(request, username):
         | Q(sender=recipient, recipient=request.user)
     ).first()
 
-    
+
     if existing_request:
         if existing_request.status == "accepted":
             messages.info(request, "You are already friends.")
@@ -1491,19 +1709,19 @@ def send_friend_request(request, username):
             status="pending",
         )
 
+    Notification.objects.create(
+        recipient=recipient,
+        message=f"{request.user.username} sent you a friend request.",
+        link=reverse(
+            "student_public_profile",
+            args=[request.user.username],
+        ),
+    )
 
-        Notification.objects.create(
-            recipient=recipient,
-            message=f"{request.user.username} sent you a friend request.",
-            link=reverse(
-                "student_public_profile",
-                args=[request.user.username],
-            ),
-        )
+    messages.success(request, "Friend request sent!")
 
-        messages.success(request, "Friend request sent!")
+    return redirect(profile_url)
 
-        return redirect(profile_url)
 
 
 @login_required

@@ -6,9 +6,23 @@
 {% block content %}
 
 
-{% if back_source == "home" %}
+{% if back_source == "classroom" and project.class_group %}
+    <a href="{{ project.class_group.get_absolute_url }}"
+       class="back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to {{ project.class_group.name }}
+    </a>
+
+{% elif back_source == "home" %}
     <a href="{% url 'home' %}" class="back-link">
         ← Back to Home
+    </a>
+
+{% elif back_source == "workspace" %}
+    <a href="{% url 'project_workspace' project.id %}"
+       class="back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Workspace
     </a>
 
 {% elif back_source == "my_teams" %}
@@ -56,6 +70,14 @@
         </span>
     </div>
 
+    {% if can_edit_project %}
+        <div class="project-detail-actions">
+            <a class="apply-button" href="{% url 'edit_project' project.id %}">
+                Edit Project
+            </a>
+        </div>
+    {% endif %}
+
     <!-- Project Description -->
     <div class="project-detail-section">
         <h2>Description</h2>
@@ -73,13 +95,39 @@
         </div>
     {% endif %}
 
+    <div class="project-detail-section">
+        <h2>Core Skills</h2>
+        {% if core_skills %}
+            <div class="tags">
+                {% for skill in core_skills %}
+                    <span class="tag">{{ skill.skill.name }} · {{ skill.get_min_level_display }}</span>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No core skills listed.</p>
+        {% endif %}
+    </div>
+
+    <div class="project-detail-section">
+        <h2>Supporting Skills</h2>
+        {% if supporting_skills %}
+            <div class="tags">
+                {% for skill in supporting_skills %}
+                    <span class="tag">{{ skill.skill.name }} · {{ skill.get_min_level_display }}</span>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No supporting skills listed.</p>
+        {% endif %}
+    </div>
+
     <!-- Project Creator -->
     <div class="project-detail-section">
         <h2>Project Creator</h2>
 
         <div class="tags">
             <span class="tag">
-                <a href="{% url 'student_public_profile' project.creator.username %}"
+                <a href="{% url 'student_public_profile' project.creator.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
                 class="project-creator-link">
                     {{ project.creator.get_full_name|default:project.creator.username }}
                 </a>
@@ -101,7 +149,7 @@
                 </button>
             </form>
         {% endif %}
-
+    </div>
 
     <!-- Team Members: Visible to Everyone -->
     <div class="project-detail-section">
@@ -111,7 +159,7 @@
 
         <div class="tags">
             <span class="tag">
-                <a href="{% url 'student_public_profile' project.creator.username %}"
+                <a href="{% url 'student_public_profile' project.creator.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
                     class="project-creator-link">
                     {{ project.creator.username }}
                 </a>
@@ -120,7 +168,7 @@
 
             {% for member in accepted_members %}
                 <span class="tag">
-                    <a href="{% url 'student_public_profile' member.applicant.username %}"
+                    <a href="{% url 'student_public_profile' member.applicant.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
                         class="project-creator-link">
                         {{ member.applicant.username }}
                     </a>
@@ -146,7 +194,7 @@
                         {{ application.applicant.username }}
                     </span>
 
-                    <a href="{% url 'student_public_profile' application.applicant.username %}"
+                    <a href="{% url 'student_public_profile' application.applicant.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
                     class="project-applicant-profile-link">
                         View Student Profile →
                     </a>
@@ -192,11 +240,13 @@
 
             <div class="project-detail-actions">
                 {% if sort_candidates_by_match %}
-                    <a class="apply-button" href="{% url 'project_detail' project.id %}">
+                    <a class="apply-button"
+                    href="{% url 'project_detail' project.id %}?from={{ back_source|urlencode }}">
                         Sort by name
                     </a>
                 {% else %}
-                    <a class="apply-button" href="{% url 'project_detail' project.id %}?candidate_sort=match">
+                    <a class="apply-button"
+                    href="{% url 'project_detail' project.id %}?from={{ back_source|urlencode }}&amp;candidate_sort=match">
                         Sort by match score
                     </a>
                 {% endif %}

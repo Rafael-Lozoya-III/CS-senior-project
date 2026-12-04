@@ -12,7 +12,14 @@
 
     <div class="portfolio-back-navigation">
 
-        {% if back_class %}
+        {% if back_project_url %}
+
+            <a href="{{ back_project_url }}" class="portfolio-back-link">
+                <i class="fa-solid fa-arrow-left"></i>
+                {{ back_project_label }}
+            </a>
+
+        {% elif back_class %}
             <a href="{{ back_class.get_absolute_url }}"
             class="portfolio-back-link">
                 <i class="fa-solid fa-arrow-left"></i>

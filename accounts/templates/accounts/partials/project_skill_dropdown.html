@@ -1,0 +1,97 @@
+
+<div class="project-form-group cp-skill-group">
+
+    <fieldset class="cp-fieldset">
+
+        <legend>{{ heading }}</legend>
+
+        <details class="cp-multiselect"
+                 data-category="{{ category }}">
+
+            <summary>
+                <span class="cp-selection-label">
+                    Select {{ heading|lower }}
+                </span>
+
+                <i class="fa-solid fa-chevron-down"></i>
+            </summary>
+
+            <div class="cp-dropdown-content">
+
+                <input type="search"
+                       class="cp-search"
+                       placeholder="Search skills..."
+                       aria-label="Search {{ heading }}">
+
+                <div class="cp-options">
+
+                    {% for row in rows %}
+
+                        <div class="cp-option"
+                             data-skill-name="{{ row.name }}">
+
+                            {{ row.checkbox }}
+
+                            <label for="{{ row.checkbox.id_for_label }}">
+                                {{ row.name }}
+                            </label>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <p class="cp-no-results" hidden>
+                    No matching skills.
+                </p>
+
+            </div>
+
+        </details>
+
+        <div class="cp-skill-selections">
+
+            {% for row in rows %}
+
+                <div class="cp-skill-selection"
+                     data-checkbox-id="{{ row.checkbox.id_for_label }}">
+
+                    <div class="cp-skill-selection-header">
+
+                        <strong>{{ row.name }}</strong>
+
+                        <button type="button"
+                                class="cp-skill-remove"
+                                aria-label="Remove {{ row.name }}">
+                            &times;
+                        </button>
+
+                    </div>
+
+                    <label for="{{ row.level.id_for_label }}">
+                        Minimum experience level
+                    </label>
+
+                    {{ row.level }}
+
+                    {% if row.checkbox.errors or row.level.errors %}
+                        <div class="form-errors">
+                            {{ row.checkbox.errors }}
+                            {{ row.level.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <small class="cp-help">
+            {{ help_text }}
+        </small>
+
+    </fieldset>
+
+</div>

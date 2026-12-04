@@ -269,92 +269,11 @@
                     {% endif %}
                 </div>
 
-            {% endfor %}
+                    {% endfor %}
 
         </div>
 
     </section>
-
-    {% if not request.user.teacherprofile %}
-
-    <!-- Class teams -->
-    <section class="classroom-hub-section">
-
-        <div class="classroom-hub-section-heading">
-            <div>
-                <span class="classroom-hub-section-eyebrow">
-                    BETTER TOGETHER
-                </span>
-
-                <h2>My Class Teams</h2>
-
-                <p>
-                    Your teams within enrolled classes.
-                    Pick up where your collaboration left off.
-                </p>
-            </div>
-
-            <span class="classroom-hub-section-count">
-                {{ my_teams|length }} teams
-            </span>
-        </div>
-
-        <div class="classroom-hub-team-grid">
-
-            {% for t in my_teams %}
-
-                <article class="classroom-hub-team-card">
-
-                    <div class="classroom-hub-team-icon">
-                        ◈
-                    </div>
-
-                    <div class="classroom-hub-team-content">
-
-                        <span class="classroom-hub-team-label">
-                            CLASS TEAM
-                        </span>
-
-                        <h3>
-                            <a href="{{ t.get_absolute_url }}">
-                                {{ t.name }}
-                            </a>
-                        </h3>
-
-                        <p>
-                            {{ t.class_group.name }}
-                        </p>
-
-                    </div>
-
-                    <a href="{{ t.get_absolute_url }}"
-                       class="classroom-hub-team-link">
-                        View Team →
-                    </a>
-
-                </article>
-
-            {% empty %}
-
-                <div class="classroom-hub-empty-state">
-                    <div class="classroom-hub-empty-icon">◈</div>
-
-                    <h3>Great teams start with a connection.</h3>
-
-                    <p>
-                        You're not part of a class team yet.
-                        Your teams will appear here once
-                        you've joined one.
-                    </p>
-                </div>
-
-            {% endfor %}
-
-        </div>
-
-    </section>
-
-    {% endif %}
 
 </div>
 

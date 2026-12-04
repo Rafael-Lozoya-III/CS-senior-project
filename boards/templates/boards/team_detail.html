@@ -89,7 +89,15 @@
                             {{ member.username|first|upper }}
                         </span>
                         <div>
-                            <strong>{{ member.get_full_name|default:member.username }}</strong>
+                            <strong>
+                                {% if project and can_access_chat %}
+                                    <a href="{% url 'student_public_profile' member.username %}?from=workspace&project_id={{ project.id }}">
+                                        {{ member.get_full_name|default:member.username }}
+                                    </a>
+                                {% else %}
+                                    {{ member.get_full_name|default:member.username }}
+                                {% endif %}
+                            </strong>
                             <small>@{{ member.username }}</small>
                         </div>
                     </div>

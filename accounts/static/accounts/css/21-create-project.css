@@ -299,3 +299,123 @@
         font-size: 20px;
     }
 }
+
+
+/* Skill requirements and project editing */
+
+.create-project-page {
+    max-width: 960px;
+}
+
+.create-project-page .create-project-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+}
+
+.create-project-page .project-form-group {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+}
+
+.create-project-page .project-form-group:has(#id_class_group),
+.create-project-page .project-form-group:has(#id_max_members),
+.create-project-page .project-form-group.cp-skill-group {
+    grid-column: auto;
+}
+
+.create-project-page .cp-section-heading,
+.create-project-page .project-form-actions,
+.create-project-form > .form-errors {
+    grid-column: 1 / -1;
+}
+
+.cp-skill-selections {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.cp-skill-selection {
+    padding: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.cp-skill-selection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.cp-skill-selection-header strong {
+    font-size: 13px;
+    color: #334155;
+}
+
+.cp-skill-selection > label {
+    display: block;
+    font-size: 11px;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.create-project-form .cp-skill-selection select {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.cp-skill-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 25px;
+    height: 25px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.cp-skill-remove:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.cp-option-disabled {
+    opacity: 0.4;
+    background: #f8fafc;
+}
+
+.cp-option-disabled label,
+.cp-option-disabled input {
+    cursor: not-allowed;
+}
+
+.create-project-form select:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+.create-project-page [hidden] {
+    display: none !important;
+}
+
+@media (max-width: 650px) {
+    .create-project-page .create-project-form {
+        grid-template-columns: 1fr;
+    }
+}

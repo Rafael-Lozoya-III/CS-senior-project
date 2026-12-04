@@ -93,8 +93,18 @@ function updateSearch() {
 
     // Update counters
     if (projectResultCount) {
-        projectResultCount.textContent =
-            `${visibleProjects} ${visibleProjects === 1 ? "project" : "projects"}`;
+        if (activeFilter === "students") {
+            projectResultCount.textContent =
+                `${visibleStudents} ${visibleStudents === 1 ? "student" : "students"}`;
+        } else if (activeFilter === "all" && showStudents) {
+            const total = visibleProjects + visibleStudents;
+
+            projectResultCount.textContent =
+                `${total} ${total === 1 ? "result" : "results"}`;
+        } else {
+            projectResultCount.textContent =
+                `${visibleProjects} ${visibleProjects === 1 ? "project" : "projects"}`;
+        }
     }
 
     if (studentResultCount) {

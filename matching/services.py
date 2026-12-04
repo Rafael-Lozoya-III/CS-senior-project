@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-from django.db.models import Prefetch
 from django.urls import reverse
 
 from accounts.models import (
@@ -156,15 +155,6 @@ def rank_teams_for_student(student, teams):
 def rank_project_groups_for_student(profile, learning_goal_skill=None, limit=5):
     projects = list(
         Project.objects.select_related("creator", "class_group")
-        .prefetch_related(
-            "interests",
-            "skill_requirements__skill",
-            Prefetch(
-                "applications",
-                queryset=ProjectApplication.objects.filter(status="accepted")
-                .select_related("applicant"),
-            ),
-        )
         .order_by("-created_at")
     )
 
@@ -180,12 +170,12 @@ def rank_project_groups_for_student(profile, learning_goal_skill=None, limit=5):
     accepted_user_ids = {
         application.applicant_id
         for project in projects
-        for application in project.applications.all()
+        for application in project.applications.filter(status="accepted")
     }
     accepted_user_ids.update(project.creator_id for project in projects)
     member_profiles = StudentProfile.objects.filter(
         user_id__in=accepted_user_ids
-    ).prefetch_related("studentskill_set")
+    )
     profiles_by_user_id = {}
     for member_profile in member_profiles:
         profiles_by_user_id.setdefault(member_profile.user_id, []).append(
@@ -203,7 +193,9 @@ def rank_project_groups_for_student(profile, learning_goal_skill=None, limit=5):
         if project.pk in previous_application_project_ids:
             continue
 
-        accepted_members = list(project.applications.all())
+        accepted_members = list(
+            project.applications.filter(status="accepted")
+        )
         if len(accepted_members) + 1 >= project.max_members:
             continue
 
@@ -227,6 +219,11 @@ def rank_project_groups_for_student(profile, learning_goal_skill=None, limit=5):
         requirements = list(
             project.skill_requirements.select_related("skill").all()
         )
+        if learning_goal_skill and not any(
+            requirement.skill_id == learning_goal_skill.pk
+            for requirement in requirements
+        ):
+            continue
         skill_matches = rank_candidates(
             [profile],
             requirements,

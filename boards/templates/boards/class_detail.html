@@ -7,6 +7,12 @@
 
 <div class="classroom-page">
 
+    <a href="{% if request.user.teacherprofile %}{% url 'professor_classes' %}{% else %}{% url 'board_list' %}{% endif %}"
+       class="back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to My Classes
+    </a>
+
     <!-- Classroom Header -->
     <div class="classroom-header">
 
@@ -159,8 +165,8 @@
                         </span>
                     </div>
 
-                    <a href="{% url 'project_detail' project.id %}"
-                    class="classroom-project-button">
+                    <a href="{% url 'project_detail' project.id %}?from=classroom"
+                        class="classroom-project-button">
                         View Project &amp; Apply
                         <i class="fa-solid fa-arrow-right"></i>
                     </a>

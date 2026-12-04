@@ -49,10 +49,16 @@
                 Group Chat
             </a>
 
-            <a href="{% url 'project_detail' project.id %}?from=my_teams"
+            <a href="{% url 'project_detail' project.id %}?from=workspace"
                class="workspace-secondary">
                 Project Details
             </a>
+
+            <a href="{% url 'project_detail' project.id %}?from=workspace"
+                class="project-chat-link">
+                    <i class="fa-solid fa-folder-open"></i>
+                    Project Details
+                </a>
 
         </div>
 
@@ -80,7 +86,7 @@
                     </div>
 
                     <div>
-                        <a href="{% url 'student_public_profile' member.username %}">
+                        <a href="{% url 'student_public_profile' member.username %}?from=workspace&project_id={{ project.id }}">
                             {{ member.username }}
 
                             {% if member.id == request.user.id %}
@@ -129,7 +135,7 @@
                         </div>
 
                         <div>
-                            <a href="{% url 'student_public_profile' application.applicant.username %}">
+                            <a href="{% url 'student_public_profile' application.applicant.username %}?from=workspace&project_id={{ project.id }}">
                                 {{ application.applicant.username }}
                             </a>
                             <p>Pending application</p>
