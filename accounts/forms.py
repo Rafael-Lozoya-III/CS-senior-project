@@ -10,6 +10,7 @@ from .models import (
     CalendarEvent,
     Interest,
     Project,
+    ProjectProgressUpdate,
     ProjectSkillRequirement,
     Skill,
     StudentProfile,
@@ -350,3 +351,39 @@ class CalendarEventForm(forms.ModelForm):
             )
 
         return event_date
+
+class ProjectProgressUpdateForm(forms.ModelForm):
+    class Meta:
+        model = ProjectProgressUpdate
+
+        fields = [
+            "title",
+            "description",
+            "status",
+        ]
+
+        labels = {
+            "title": "Update Title",
+            "description": "Progress Description",
+            "status": "Status",
+        }
+
+        widgets = {
+            "title": forms.TextInput(attrs={
+                "placeholder": "e.g. Complete dashboard redesign",
+                "class": "progress-input",
+            }),
+
+            "description": forms.Textarea(attrs={
+                "rows": 5,
+                "placeholder": (
+                    "Describe what you've accomplished, "
+                    "what you're working on, or any challenges..."
+                ),
+                "class": "progress-input",
+            }),
+
+            "status": forms.Select(attrs={
+                "class": "progress-input",
+            }),
+        }

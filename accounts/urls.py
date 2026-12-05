@@ -140,6 +140,23 @@ urlpatterns = [
         views.project_workspace,
         name="project_workspace",
     ),
+        path(
+        "projects/<str:project_id>/progress/create/",
+        views.create_progress_update,
+        name="create_progress_update",
+    ),
+
+    path(
+        "projects/<str:project_id>/progress/<str:update_id>/edit/",
+        views.edit_progress_update,
+        name="edit_progress_update",
+    ),
+
+    path(
+        "projects/<str:project_id>/progress/<str:update_id>/delete/",
+        views.delete_progress_update,
+        name="delete_progress_update",
+    ),
 
     path(
         "projects/<str:project_id>/chat/",

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if is_edit %}Edit{% else %}New{% endif %}
+    Progress Update - Team Match
+{% endblock %}
+
+{% block content %}
+
+<div class="progress-form-page">
+
+    <a href="{% url 'project_workspace' project.id %}"
+       class="workspace-back">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Workspace
+    </a>
+
+    <section class="progress-form-card">
+
+        <div class="progress-form-heading">
+
+            <span class="progress-form-icon">
+                <i class="fa-solid fa-clipboard-list"></i>
+            </span>
+
+            <div>
+                <span class="progress-eyebrow">
+                    PROJECT PROGRESS
+                </span>
+
+                <h1>
+                    {% if is_edit %}
+                        Edit Progress Update
+                    {% else %}
+                        New Progress Update
+                    {% endif %}
+                </h1>
+
+                <p>{{ project.title }}</p>
+            </div>
+
+        </div>
+
+        <form method="post" class="progress-form">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+
+                <div class="progress-form-field">
+
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+                    {{ field.errors }}
+
+                    {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+            <div class="progress-form-actions">
+
+                <a href="{% url 'project_workspace' project.id %}"
+                   class="workspace-secondary">
+                    Cancel
+                </a>
+
+                <button type="submit" class="workspace-primary">
+                    <i class="fa-solid fa-check"></i>
+
+                    {% if is_edit %}
+                        Save Changes
+                    {% else %}
+                        Publish Update
+                    {% endif %}
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</div>
+
+{% endblock %}

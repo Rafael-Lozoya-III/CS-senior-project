@@ -1,0 +1,206 @@
+{% if can_access_progress %}
+
+<section class="workspace-progress" id="project-progress">
+
+    <div class="progress-section-header">
+
+        <div class="workspace-section-heading">
+            <h2>Project Progress</h2>
+            <p>Document accomplishments and track team milestones.</p>
+        </div>
+
+        <a href="{% url 'create_progress_update' project.id %}"
+           class="workspace-primary">
+            <i class="fa-solid fa-plus"></i>
+            New Update
+        </a>
+
+    </div>
+
+    <!-- Progress overview -->
+
+    <div class="progress-stats">
+
+        <div class="progress-stat">
+            <i class="fa-solid fa-clipboard-list progress-blue"></i>
+            <strong>{{ progress_stats.total }}</strong>
+            <span>Total Updates</span>
+        </div>
+
+        <div class="progress-stat">
+            <i class="fa-solid fa-calendar progress-gray"></i>
+            <strong>{{ progress_stats.planned }}</strong>
+            <span>Planned</span>
+        </div>
+
+        <div class="progress-stat">
+            <i class="fa-solid fa-clock progress-orange"></i>
+            <strong>{{ progress_stats.in_progress }}</strong>
+            <span>In Progress</span>
+        </div>
+
+        <div class="progress-stat">
+            <i class="fa-solid fa-circle-check progress-green"></i>
+            <strong>{{ progress_stats.completed }}</strong>
+            <span>Completed</span>
+        </div>
+
+        <div class="progress-stat">
+            <i class="fa-solid fa-circle-exclamation progress-red"></i>
+            <strong>{{ progress_stats.blocked }}</strong>
+            <span>Blocked</span>
+        </div>
+
+    </div>
+
+    {% if progress_updates %}
+
+        <div class="progress-filters">
+
+            <button type="button"
+                    class="progress-filter active"
+                    data-status="all">
+                All Updates
+            </button>
+
+            <button type="button"
+                    class="progress-filter"
+                    data-status="planned">
+                Planned
+            </button>
+
+            <button type="button"
+                    class="progress-filter"
+                    data-status="in_progress">
+                In Progress
+            </button>
+
+            <button type="button"
+                    class="progress-filter"
+                    data-status="completed">
+                Completed
+            </button>
+
+            <button type="button"
+                    class="progress-filter"
+                    data-status="blocked">
+                Blocked
+            </button>
+
+        </div>
+
+    {% endif %}
+
+    <div class="progress-update-list">
+
+        {% for update in progress_updates %}
+
+            <article class="progress-update-card"
+                     data-progress-status="{{ update.status }}">
+
+                <div class="progress-update-header">
+
+                    <h3>{{ update.title }}</h3>
+
+                    <span class="progress-status status-{{ update.status }}">
+                        {{ update.get_status_display }}
+                    </span>
+
+                </div>
+
+                <div class="progress-update-description">
+                    {{ update.description|linebreaksbr }}
+                </div>
+
+                <div class="progress-update-footer">
+
+                    <div class="progress-update-author">
+
+                        <span class="progress-avatar">
+                            {{ update.author.username|first|upper }}
+                        </span>
+
+                        <div>
+                            <strong>
+                                {{ update.author.get_full_name|default:update.author.username }}
+                            </strong>
+
+                            <small>
+                                {{ update.created_at|date:"M d, Y · g:i A" }}
+                            </small>
+                        </div>
+
+                    </div>
+
+                    {% if request.user.id == update.author_id or request.user.id == project.creator_id %}
+
+                        <div class="progress-update-actions">
+
+                            <a href="{% url 'edit_progress_update' project.id update.id %}"
+                               class="progress-edit-button"
+                               title="Edit update"
+                               aria-label="Edit update">
+                                <i class="fa-solid fa-pen"></i>
+                            </a>
+
+                            <form method="post"
+                                  action="{% url 'delete_progress_update' project.id update.id %}"
+                                  onsubmit="return confirm('Delete this progress update?');">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="progress-delete-button"
+                                        title="Delete update"
+                                        aria-label="Delete update">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="workspace-empty">
+
+                <i class="fa-solid fa-clipboard-list"></i>
+
+                <h3>No progress updates yet</h3>
+
+                <p>
+                    Start documenting your team's accomplishments,
+                    tasks, and project milestones.
+                </p>
+
+                <a href="{% url 'create_progress_update' project.id %}"
+                   class="workspace-primary">
+                    <i class="fa-solid fa-plus"></i>
+                    Create First Update
+                </a>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="workspace-empty"
+         id="progress-filter-empty"
+         hidden>
+
+        <i class="fa-solid fa-clipboard-list"></i>
+        <h3>No updates with this status</h3>
+        <p>Try selecting another filter.</p>
+
+    </div>
+
+</section>
+
+{% endif %}

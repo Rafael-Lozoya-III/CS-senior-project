@@ -1,5 +1,6 @@
 
 {% extends "boards/base.html" %}
+{% load static %}
 {% block professor_back_link %}{% endblock %}
 {% block content %}
 
@@ -36,7 +37,7 @@
             <div class="team-detail-header-info">
                 <p class="team-detail-eyebrow">CLASS TEAM</p>
                 <h1>{{ team.name }}</h1>
-                <p>Collaborate with your teammates and keep your discussions organized.</p>
+                <p>Collaborate with your teammates and track your project's progress.</p>
             </div>
         </div>
 
@@ -50,14 +51,28 @@
                 <i class="fa-solid fa-users"></i>
                 {{ team.members.count }} Member{{ team.members.count|pluralize }}
             </span>
+            {% if project and request.user.id == project.creator_id %}
+                <span class="team-detail-badge">
+                    <i class="fa-solid fa-user-shield"></i>
+                    Project Owner
+                </span>
+            {% endif %}
         </div>
-                {% if can_access_chat %}
+        {% if can_access_chat %}
             <div class="team-workspace-actions">
+
                 <a href="{% url 'project_chat' project.id %}"
-                   class="project-chat-link">
+                class="project-chat-link">
                     <i class="fa-solid fa-comments"></i>
                     Group Chat
                 </a>
+
+                <a href="{% url 'project_detail' project.id %}?from=workspace"
+                class="workspace-primary">
+                    <i class="fa-solid fa-folder-open"></i>
+                    Project Details
+                </a>
+
             </div>
         {% endif %}
     </section>
@@ -77,7 +92,7 @@
                 </span>
 
                 <span class="team-detail-members-count">
-                    {{ team.members.count }} Members
+                    {{ team.members.count }} Member{{ team.members.count|pluralize }}
                     <i class="fa-solid fa-chevron-down"></i>
                 </span>
             </summary>
@@ -107,6 +122,28 @@
             </div>
         </details>
     </section>
+
+    <!-- Project Progress -->
+    {% include "accounts/partials/project_progress.html" %}
+    <details class="classroom-discussions-dropdown"
+         {% if not can_access_progress %}open{% endif %}>
+
+    <summary>
+        <span class="classroom-discussions-heading">
+            <i class="fa-solid fa-comments"></i>
+
+            <span>
+                <strong>Team Discussions</strong>
+                <small>View previous discussions and conversations.</small>
+            </span>
+        </span>
+
+        <span class="classroom-discussions-count">
+            {{ threads|length }} Discussion{{ threads|length|pluralize }}
+            <i class="fa-solid fa-chevron-down"></i>
+        </span>
+    </summary>
+
 
     <!-- Team Discussions -->
     <section class="team-detail-discussions">
@@ -160,5 +197,14 @@
         </div>
     </section>
 
+    </details>
+
 </div>
+{% endblock %}
+
+{% block scripts %}
+    {{ block.super }}
+
+    <script src="{% static 'accounts/project-progress.js' %}"
+            defer></script>
 {% endblock %}

@@ -30,6 +30,7 @@ from .forms import (
     ClassForm,
     ProjectForm,
     CalendarEventForm,
+    ProjectProgressUpdateForm,
 )
 
 from .models import (
@@ -38,6 +39,7 @@ from .models import (
     ProjectApplication,
     ProjectChatMessage,
     CalendarEvent,
+    ProjectProgressUpdate,
 )
 
 @login_required
@@ -461,6 +463,104 @@ def my_teams(request):
         },
     )
 
+def can_access_project_progress(user, project):
+    """Check whether a user belongs to the project team."""
+
+    if not user.is_authenticated:
+        return False
+
+    # Classroom projects
+    if project.class_group_id is not None:
+
+        if project.team_id is None:
+            return False
+
+        if project.team.class_group_id != project.class_group_id:
+            return False
+
+        return (
+            project.class_group.members.filter(
+                pk=user.pk
+            ).exists()
+            and project.team.members.filter(
+                pk=user.pk
+            ).exists()
+        )
+
+    # Independent project creator
+    if project.creator_id == user.id:
+        return True
+
+    # Accepted independent team members
+    return ProjectApplication.objects.filter(
+        project=project,
+        applicant=user,
+        status="accepted",
+    ).exists()
+
+
+def can_manage_progress_update(user, update):
+    """Only the author or project creator can modify an update."""
+
+    if not can_access_project_progress(user, update.project):
+        return False
+
+    return (
+        update.author_id == user.id
+        or update.project.creator_id == user.id
+    )
+
+def get_project_progress_context(user, project):
+    """Return progress updates and statistics for an authorized team member."""
+
+    if project is None or not can_access_project_progress(user, project):
+        return {
+            "can_access_progress": False,
+            "progress_updates": [],
+            "progress_stats": {
+                "total": 0,
+                "planned": 0,
+                "in_progress": 0,
+                "completed": 0,
+                "blocked": 0,
+            },
+        }
+
+    progress_updates = list(
+        ProjectProgressUpdate.objects.filter(
+            project=project,
+        ).select_related("author").order_by("-created_at")
+    )
+
+    progress_stats = {
+        "total": len(progress_updates),
+
+        "planned": sum(
+            update.status == "planned"
+            for update in progress_updates
+        ),
+
+        "in_progress": sum(
+            update.status == "in_progress"
+            for update in progress_updates
+        ),
+
+        "completed": sum(
+            update.status == "completed"
+            for update in progress_updates
+        ),
+
+        "blocked": sum(
+            update.status == "blocked"
+            for update in progress_updates
+        ),
+    }
+
+    return {
+        "can_access_progress": True,
+        "progress_updates": progress_updates,
+        "progress_stats": progress_stats,
+    }
 
 @login_required
 def project_workspace(request, project_id):
@@ -521,6 +621,7 @@ def project_workspace(request, project_id):
             ).select_related("applicant")
         )
 
+
     return render(
         request,
         "accounts/project_workspace.html",
@@ -530,6 +631,10 @@ def project_workspace(request, project_id):
             "team_members": team_members,
             "member_count": len(team_members),
             "pending_applications": pending_applications,
+            **get_project_progress_context(
+                request.user,
+                project,
+            ),
         },
     )
 
@@ -2293,4 +2398,132 @@ def messages_dashboard(request):
             "unread_count": unread_count,
             "incoming_request_count": incoming_request_count,
         },
+    )
+
+@login_required
+def create_progress_update(request, project_id):
+    project = get_object_or_404(
+        Project,
+        pk=project_id,
+    )
+
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied
+
+    if request.method == "POST":
+        form = ProjectProgressUpdateForm(request.POST)
+
+        if form.is_valid():
+            update = form.save(commit=False)
+            update.project = project
+            update.author = request.user
+            update.save()
+
+            messages.success(
+                request,
+                "Progress update added successfully."
+            )
+
+            return redirect(
+                "project_workspace",
+                project_id=project.pk,
+            )
+
+    else:
+        form = ProjectProgressUpdateForm()
+
+    return render(
+        request,
+        "accounts/progress_update_form.html",
+        {
+            "project": project,
+            "form": form,
+            "is_edit": False,
+        },
+    )
+
+@login_required
+def edit_progress_update(request, project_id, update_id):
+    project = get_object_or_404(
+        Project,
+        pk=project_id,
+    )
+
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied
+
+    update = get_object_or_404(
+        ProjectProgressUpdate,
+        pk=update_id,
+        project=project,
+    )
+
+    if not can_manage_progress_update(request.user, update):
+        raise PermissionDenied
+
+    if request.method == "POST":
+        form = ProjectProgressUpdateForm(
+            request.POST,
+            instance=update,
+        )
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                "Progress update saved successfully."
+            )
+
+            return redirect(
+                "project_workspace",
+                project_id=project.pk,
+            )
+
+    else:
+        form = ProjectProgressUpdateForm(
+            instance=update,
+        )
+
+    return render(
+        request,
+        "accounts/progress_update_form.html",
+        {
+            "project": project,
+            "form": form,
+            "update": update,
+            "is_edit": True,
+        },
+    )
+
+@login_required
+@require_POST
+def delete_progress_update(request, project_id, update_id):
+    project = get_object_or_404(
+        Project,
+        pk=project_id,
+    )
+
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied
+
+    update = get_object_or_404(
+        ProjectProgressUpdate,
+        pk=update_id,
+        project=project,
+    )
+
+    if not can_manage_progress_update(request.user, update):
+        raise PermissionDenied
+
+    update.delete()
+
+    messages.success(
+        request,
+        "Progress update deleted successfully."
+    )
+
+    return redirect(
+        "project_workspace",
+        project_id=project.pk,
     )

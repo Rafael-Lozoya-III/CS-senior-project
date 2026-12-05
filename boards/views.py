@@ -5,6 +5,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Q, Max, Count
 from accounts.models import Project
+from accounts.views import get_project_progress_context
 
 from .models import Class, ClassRosterEntry, Team, Thread, Post
 from .forms import ThreadForm, PostForm
@@ -167,7 +168,10 @@ def team_detail(request, class_slug, team_slug):
     )
 
     if not _can_access_team(request.user, team):
-        messages.error(request, "You don't have access to that team.")
+        messages.error(
+            request,
+            "You don't have access to that team."
+        )
         return redirect("board_list")
 
     project = Project.objects.filter(
@@ -177,8 +181,12 @@ def team_detail(request, class_slug, team_slug):
 
     can_access_chat = (
         project is not None
-        and team.members.filter(id=request.user.id).exists()
-        and class_group.members.filter(id=request.user.id).exists()
+        and team.members.filter(
+            id=request.user.id
+        ).exists()
+        and class_group.members.filter(
+            id=request.user.id
+        ).exists()
     )
 
     threads = team.threads.annotate(
@@ -186,13 +194,21 @@ def team_detail(request, class_slug, team_slug):
         latest=Max("posts__created_at"),
     ).select_related("author")
 
-    return render(request, "boards/team_detail.html", {
-        "class_group": class_group,
-        "team": team,
-        "threads": threads,
-        "project": project,
-        "can_access_chat": can_access_chat,
-    })
+    return render(
+        request,
+        "boards/team_detail.html",
+        {
+            "class_group": class_group,
+            "team": team,
+            "threads": threads,
+            "project": project,
+            "can_access_chat": can_access_chat,
+            **get_project_progress_context(
+                request.user,
+                project,
+            ),
+        },
+    )
 
 
 @login_required

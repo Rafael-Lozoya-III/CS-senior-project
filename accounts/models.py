@@ -376,3 +376,45 @@ class PrivateMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender.username}: {self.body[:50]}"
+
+class ProjectProgressUpdate(models.Model):
+    """A progress update shared within a project team."""
+
+    STATUS_CHOICES = [
+        ("planned", "Planned"),
+        ("in_progress", "In Progress"),
+        ("completed", "Completed"),
+        ("blocked", "Blocked"),
+    ]
+
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="progress_updates",
+    )
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="project_progress_updates",
+    )
+
+    title = models.CharField(max_length=200)
+
+    description = models.TextField(max_length=5000)
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="planned",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.project.title} - {self.title}"
