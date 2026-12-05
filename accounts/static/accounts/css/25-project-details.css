@@ -705,3 +705,75 @@
         padding: 6px 10px;
     }
 }
+
+/* Clippy assistant */
+
+.clippy-launcher-avatar {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.team-chat-launcher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.team-chat-panel-header .clippy-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+
+.clippy-header-avatar {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.clippy-quick-links {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.clippy-quick-links > span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.clippy-quick-links a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.clippy-quick-links a:hover {
+    background: #dbeafe;
+}
+
+.clippy-response-link {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+
+.clippy-response-link:hover {
+    color: #1e40af;
+}

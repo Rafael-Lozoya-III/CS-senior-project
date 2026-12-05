@@ -8,15 +8,20 @@
 
 <div class="create-project-page">
 
-    <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% else %}{% url 'discover' %}{% endif %}"
-       class="back-link">
-        <i class="fa-solid fa-arrow-left"></i>
-        {% if is_edit %}
-            Back to Project
-        {% else %}
-            Back to Discovery
-        {% endif %}
-    </a>
+    <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% elif source_class %}{{ source_class.get_absolute_url }}{% else %}{% url 'discover' %}{% endif %}"
+        class="back-link">
+
+            <i class="fa-solid fa-arrow-left"></i>
+
+            {% if is_edit %}
+                Back to Project
+            {% elif source_class %}
+                Back to {{ source_class.name }}
+            {% else %}
+                Back to Discovery
+            {% endif %}
+
+        </a>
 
     <section class="create-project-card">
 
@@ -41,6 +46,8 @@
                 <p class="page-subtitle">
                     {% if is_edit %}
                         Update your project details and team requirements.
+                    {% elif source_class %}
+                        Create a project and build a team in {{ source_class.name }}.
                     {% else %}
                         Great ideas start with the right team.
                     {% endif %}
@@ -48,8 +55,30 @@
             </div>
         </div>
 
-        <form method="post" class="create-project-form">
+        <form method="post"
+              {% if source_class %}
+                  action="{% url 'create_project' %}?class_id={{ source_class.id }}"
+              {% endif %}
+              class="create-project-form">
             {% csrf_token %}
+
+            {% if source_class %}
+                <div class="cp-classroom-notice">
+
+                    <span class="cp-classroom-notice-icon">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </span>
+
+                    <div>
+                        <strong>{{ source_class.name }}</strong>
+                        <p>
+                            This project and its team will automatically
+                            be created inside your classroom.
+                        </p>
+                    </div>
+
+                </div>
+            {% endif %}
 
             {% if form.non_field_errors %}
                 <div class="form-errors">
@@ -156,10 +185,10 @@
 
             <div class="project-form-actions">
 
-                <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% else %}{% url 'discover' %}{% endif %}"
-                   class="project-cancel-button">
-                    Cancel
-                </a>
+                <a href="{% if is_edit %}{% url 'project_detail' project.id %}{% elif source_class %}{{ source_class.get_absolute_url }}{% else %}{% url 'discover' %}{% endif %}"
+                    class="project-cancel-button">
+                        Cancel
+                    </a>
 
                 <button type="submit"
                         class="create-project-button">

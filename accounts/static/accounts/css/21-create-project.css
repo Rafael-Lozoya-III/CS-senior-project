@@ -419,3 +419,54 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Classroom project creation notice */
+
+.cp-classroom-notice {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 0px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0;
+}
+
+.cp-classroom-notice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 12px;
+    font-size: 20px;
+}
+
+.cp-classroom-notice strong {
+    display: block;
+    color: #1e40af;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.cp-classroom-notice p {
+    margin: 0;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.create-project-form select:disabled {
+    background: #f1f5f9;
+    color: #475569;
+    cursor: not-allowed;
+    opacity: 1;
+}

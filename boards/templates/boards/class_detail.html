@@ -122,18 +122,30 @@
     <!-- Classroom Project Discovery -->
     <section class="classroom-projects-section">
 
-        <div class="classroom-section-heading">
-            <span class="classroom-section-icon">
-                <i class="fa-solid fa-folder-open"></i>
-            </span>
+        <div class="classroom-projects-header">
 
-            <div>
-                <h2>Class Projects — Find a Team</h2>
-                <p>
-                    Explore projects created by your classmates
-                    and find a team to collaborate with.
-                </p>
+            <div class="classroom-section-heading">
+                <span class="classroom-section-icon">
+                    <i class="fa-solid fa-folder-open"></i>
+                </span>
+
+                <div>
+                    <h2>Class Projects &mdash; Find a Team</h2>
+                    <p>
+                        Explore projects created by your classmates
+                        and find a team to collaborate with.
+                    </p>
+                </div>
             </div>
+
+            {% if can_create_class_project %}
+                <a href="{% url 'create_project' %}?class_id={{ class_group.id }}"
+                class="classroom-new-discussion classroom-create-project">
+                    <i class="fa-solid fa-plus"></i>
+                    Create Project
+                </a>
+            {% endif %}
+
         </div>
 
         <div class="classroom-projects-grid">

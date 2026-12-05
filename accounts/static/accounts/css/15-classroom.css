@@ -710,3 +710,33 @@
         flex-wrap: wrap;
     }
 }
+
+/* Classroom project creation */
+
+.classroom-projects-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.classroom-projects-header .classroom-section-heading {
+    margin-bottom: 0;
+}
+
+.classroom-create-project {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .classroom-create-project {
+        width: 100%;
+    }
+}

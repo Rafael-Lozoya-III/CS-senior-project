@@ -1,31 +1,90 @@
+{% load static %}
+
 <div class="team-chat-widget" data-chat-url="{% url 'team_match_chat' %}">
+
     <button
         class="team-chat-launcher"
         type="button"
         aria-expanded="false"
         aria-controls="team-chat-panel"
     >
-        <span aria-hidden="true">✦</span>
-        <span>Team Match AI</span>
+        <img
+            src="{% static 'accounts/images/clippy.svg' %}"
+            class="clippy-launcher-avatar"
+            alt=""
+        >
+        <span>Ask Clippy</span>
     </button>
 
-    <section class="team-chat-panel" id="team-chat-panel" aria-label="Team Match AI chat" hidden>
+    <section class="team-chat-panel"
+             id="team-chat-panel"
+             aria-label="Clippy assistant"
+             hidden>
+
         <header class="team-chat-panel-header">
-            <div>
-                <strong>Team Match AI</strong>
-                <span>Find a team that fits your goals</span>
+
+            <div class="clippy-header">
+
+                <img
+                    src="{% static 'accounts/images/clippy.svg' %}"
+                    class="clippy-header-avatar"
+                    alt=""
+                >
+
+                <div>
+                    <strong>Clippy</strong>
+                    <span>Here to help you find your way</span>
+                </div>
+
             </div>
-            <button class="team-chat-close" type="button" aria-label="Close chat">×</button>
+
+            <button class="team-chat-close"
+                    type="button"
+                    aria-label="Close chat">
+                &times;
+            </button>
+
         </header>
 
         <div class="team-chat-history" role="log" aria-live="polite" aria-relevant="additions text">
-            <p class="team-chat-welcome">Tell me what you enjoy or a skill you want to improve. I’ll help you explore project teams.</p>
+            <p class="team-chat-welcome">
+                Hey there! I'm Clippy, your little Team Match buddy.
+                Need help finding teammates, starting a project,
+                or figuring out where something is?
+                I've got you! &#128522;
+            </p>
+
+            <div class="clippy-quick-links">
+
+                <span>Need help getting started?</span>
+
+                <a href="{% url 'discover' %}">
+                    <i class="fa-solid fa-compass"></i>
+                    Find Projects &amp; Teammates
+                </a>
+
+                <a href="{% url 'create_project' %}">
+                    <i class="fa-solid fa-folder-plus"></i>
+                    Create a Project
+                </a>
+
+                <a href="{% url 'board_list' %}">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    My Classrooms
+                </a>
+
+                <a href="{% url 'my_teams' %}">
+                    <i class="fa-solid fa-users"></i>
+                    My Teams
+                </a>
+
+            </div>
         </div>
 
         <form class="team-chat-form">
             {% csrf_token %}
             <label class="team-chat-sr-only" for="team-chat-input">Message the team assistant</label>
-            <textarea class="team-chat-input" id="team-chat-input" name="message" rows="2" maxlength="2000" required placeholder="Ask about teams or a learning goal..."></textarea>
+            <textarea class="team-chat-input" id="team-chat-input" name="message" rows="2" maxlength="2000" required placeholder="Ask Clippy anything about Team Match..."></textarea>
             <div class="team-chat-form-footer">
                 <p class="team-chat-status" role="status"></p>
                 <button class="team-chat-submit" type="submit" aria-label="Send message">Send</button>
@@ -49,8 +108,45 @@ document.addEventListener("DOMContentLoaded", function () {
             const article = document.createElement("article");
             article.className = "team-chat-message team-chat-message-" + role;
             const label = document.createElement("strong");
-            label.textContent = role === "assistant" ? "Team Match AI" : "You";
             const text = document.createElement("p");
+
+            if (role === "assistant") {
+                const linkPattern = /(\/projects\/[0-9a-fA-F]{24}\/|\/discover\/|\/my-teams\/|\/boards\/|\/projects\/create\/|\/messages\/)/g;
+
+                let lastIndex = 0;
+
+                for (const match of content.matchAll(linkPattern)) {
+                    text.appendChild(
+                        document.createTextNode(
+                            content.slice(lastIndex, match.index)
+                        )
+                    );
+
+                    const link = document.createElement("a");
+                    link.href = match[0];
+
+                    const labels = {
+                        "/discover/": "Open Discover",
+                        "/my-teams/": "Open My Teams",
+                        "/boards/": "Open My Classes",
+                        "/projects/create/": "Create a Project",
+                        "/messages/": "Open Messages"
+                    };
+
+                    link.textContent = labels[match[0]] || "View Project";
+                    link.className = "clippy-response-link";
+
+                    text.appendChild(link);
+
+                    lastIndex = match.index + match[0].length;
+                }
+
+                text.appendChild(
+                    document.createTextNode(content.slice(lastIndex))
+                );
+            } else {
+                text.textContent = content;
+            }
             text.textContent = content;
             article.append(label, text);
             history.appendChild(article);
@@ -82,7 +178,7 @@ document.addEventListener("DOMContentLoaded", function () {
             addMessage("user", message);
             input.value = "";
             submit.disabled = true;
-            status.textContent = "Finding a helpful answer…";
+            status.textContent = "Clippy is thinking...";
 
             try {
                 const response = await fetch(widget.dataset.chatUrl, {

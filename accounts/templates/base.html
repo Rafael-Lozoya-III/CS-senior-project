@@ -13,7 +13,7 @@
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <link rel="stylesheet"
-          href="{% static 'accounts/style.css' %}?v=20261205-project-details">
+          href="{% static 'accounts/style.css' %}?v=20261205-clippy">
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -156,6 +156,12 @@
         {% block content %}{% endblock %}
     {% endblock %}
 </main>
+
+{% if request.user.is_authenticated %}
+    {% if request.user.studentprofile and not request.user.teacherprofile %}
+        {% include "matching/team_chat_widget.html" %}
+    {% endif %}
+{% endif %}
 
 {% block scripts %}{% endblock %}
 

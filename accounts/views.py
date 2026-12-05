@@ -22,6 +22,7 @@ from .models import FriendRequest
 from datetime import timedelta
 from .models import Follow
 from .models import PrivateConversation, PrivateMessage
+import re
 
 from boards.models import Class, ClassRosterEntry, Team
 
@@ -1202,67 +1203,94 @@ def create_project(request):
     if not StudentProfile.objects.filter(user=request.user).exists():
         raise PermissionDenied
 
+    class_id = request.GET.get("class_id")
+    source_class = None
+
+    # Validate classroom access.
+    if class_id:
+        if not re.fullmatch(r"[0-9a-fA-F]{24}", class_id):
+            raise PermissionDenied
+
+        source_class = get_object_or_404(Class, pk=class_id)
+
+        if not source_class.members.filter(
+            pk=request.user.pk
+        ).exists():
+            raise PermissionDenied
+
+    # Initialize the project form.
     if request.method == "POST":
         form = ProjectForm(request.POST, user=request.user)
-        if form.is_valid():
-            project = form.save(commit=False)
-            project.creator = request.user
-            if project.class_group:
-                if not project.class_group.members.filter(
-                    id=request.user.id
-                ).exists():
-                    raise PermissionDenied
-
-            with transaction.atomic():
-                project.save()
-
-                # Save project interests and skill requirements.
-                form.save_m2m()
-                form.save_requirements(project)
-
-                if project.class_group:
-                    team = Team.objects.create(
-                        name=project.title,
-                        class_group=project.class_group,
-                    )
-
-                    team.members.add(request.user)
-
-                    project.team = team
-                    project.save(update_fields=["team"])
-
-                else:
-                    # Notify followers about independent projects.
-                    followers = Follow.objects.filter(
-                        following=request.user
-                    )
-
-                    project_url = reverse(
-                        "project_detail",
-                        args=[project.id],
-                    )
-
-                    notification_message = (
-                        f"{request.user.username} published "
-                        f"a new project: '{project.title}'!"
-                    )
-
-                    for connection in followers:
-                        Notification.objects.create(
-                            recipient_id=connection.follower_id,
-                            message=notification_message[:255],
-                            link=project_url,
-                        )
-
-            messages.success(
-                request,
-                "Project created successfully!"
-            )
-
-            return redirect("discover")
-
     else:
         form = ProjectForm(user=request.user)
+
+    # Automatically select and lock the classroom.
+    if source_class:
+        form.initial["class_group"] = source_class.pk
+        form.fields["class_group"].initial = source_class.pk
+        form.fields["class_group"].disabled = True
+
+    # Process submitted project information.
+    if request.method == "POST" and form.is_valid():
+        project = form.save(commit=False)
+        project.creator = request.user
+
+        if project.class_group:
+            if not project.class_group.members.filter(
+                id=request.user.id
+            ).exists():
+                raise PermissionDenied
+
+        with transaction.atomic():
+            project.save()
+
+            # Save project interests and skill requirements.
+            form.save_m2m()
+            form.save_requirements(project)
+
+            if project.class_group:
+                team = Team.objects.create(
+                    name=project.title,
+                    class_group=project.class_group,
+                )
+
+                team.members.add(request.user)
+
+                project.team = team
+                project.save(update_fields=["team"])
+
+            else:
+                # Notify followers about independent projects.
+                followers = Follow.objects.filter(
+                    following=request.user
+                )
+
+                project_url = reverse(
+                    "project_detail",
+                    args=[project.id],
+                )
+
+                notification_message = (
+                    f"{request.user.username} published "
+                    f"a new project: '{project.title}'!"
+                )
+
+                for connection in followers:
+                    Notification.objects.create(
+                        recipient_id=connection.follower_id,
+                        message=notification_message[:255],
+                        link=project_url,
+                    )
+
+        messages.success(
+            request,
+            "Project created successfully!"
+        )
+
+        if source_class:
+            return redirect(source_class.get_absolute_url())
+
+        return redirect("discover")
 
     return render(
         request,
@@ -1272,6 +1300,7 @@ def create_project(request):
             "core_skill_rows": form.core_skill_rows,
             "supporting_skill_rows": form.supporting_skill_rows,
             "is_edit": False,
+            "source_class": source_class,
         },
     )
 

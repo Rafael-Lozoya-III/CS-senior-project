@@ -150,6 +150,12 @@ def class_detail(request, slug):
         'teams': class_group.teams.all(),
         'thread_form': ThreadForm(),
         'class_projects': class_projects,
+        'can_create_class_project': (
+            hasattr(request.user, "studentprofile")
+            and class_group.members.filter(
+                pk=request.user.pk
+            ).exists()
+        ),
     })
 
 

@@ -45,7 +45,12 @@ def team_match_chat(request):
             raise ValueError("The assistant returned an empty response.")
     except Exception:
         return JsonResponse(
-            {"error": "The team assistant is unavailable right now."},
+            {
+                "error": (
+                    "Clippy is unavailable right now. "
+                    "Please try again in a moment."
+                )
+            },
             status=502,
         )
 
