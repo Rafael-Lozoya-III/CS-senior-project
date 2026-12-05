@@ -13,7 +13,7 @@
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <link rel="stylesheet"
-          href="{% static 'accounts/style.css' %}?v=20261203-integrated-layout">
+          href="{% static 'accounts/style.css' %}?v=20261204-messages">
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -73,7 +73,26 @@
         
         </nav>
 
-        
+        {% if not request.user.teacherprofile %}
+
+            <a href="{% url 'messages_dashboard' %}"
+            class="tm-messages-link {% if request.resolver_match.url_name == 'messages_dashboard' or request.resolver_match.url_name == 'private_conversation' or request.resolver_match.url_name == 'project_chat' %}active{% endif %}"
+            aria-label="Messages{% if unread_message_count %}, {{ unread_message_count }} unread{% endif %}"
+            title="Messages">
+
+                <i class="fa-solid fa-comments"></i>
+
+                <span>Messages</span>
+
+                {% if unread_message_count > 0 %}
+                    <span class="tm-messages-count">
+                        {{ unread_message_count }}
+                    </span>
+                {% endif %}
+
+            </a>
+
+        {% endif %}
     
         <a href="{% url 'notification_list' %}"
         class="tm-notification-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}"

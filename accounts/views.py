@@ -1554,10 +1554,15 @@ def project_chat(request, project_id):
                 body=message_text,
             )
 
-            return redirect(
+            chat_url = reverse(
                 "project_chat",
-                project_id=project.id,
+                args=[project.id],
             )
+
+            if request.GET.get("from") == "messages":
+                chat_url += "?from=messages"
+
+            return redirect(chat_url)
 
         messages.error(
             request,
@@ -2042,10 +2047,15 @@ def private_conversation(request, conversation_id):
                     update_fields=["updated_at"]
                 )
 
-        return redirect(
-            "private_conversation",
-            conversation_id=conversation.id,
-        )
+                chat_url = reverse(
+                    "private_conversation",
+                    args=[conversation.id],
+                )
+
+                if request.GET.get("from") == "messages":
+                    chat_url += "?from=messages"
+
+                return redirect(chat_url)
 
     chat_messages = PrivateMessage.objects.none()
 
@@ -2090,6 +2100,14 @@ def respond_message_request(request, conversation_id):
         status="pending",
     )
 
+    chat_url = reverse(
+        "private_conversation",
+        args=[conversation.id],
+    )
+
+    if request.GET.get("from") == "messages":
+        chat_url += "?from=messages"
+
     # Only the recipient can respond.
     if conversation.requested_by_id == request.user.id:
         raise PermissionDenied
@@ -2099,10 +2117,7 @@ def respond_message_request(request, conversation_id):
     if decision not in ("accept", "reject"):
         messages.error(request, "Invalid response.")
 
-        return redirect(
-            "private_conversation",
-            conversation_id=conversation.id,
-        )
+        return redirect(chat_url)
 
     new_status = (
         "accepted" if decision == "accept" else "rejected"
@@ -2143,8 +2158,139 @@ def respond_message_request(request, conversation_id):
                     "Message request declined."
                 )
 
-    return redirect(
-        "private_conversation",
-        conversation_id=conversation.id,
+        return redirect(chat_url)
+
+@login_required
+def messages_dashboard(request):
+    if not StudentProfile.objects.filter(
+        user=request.user
+    ).exists():
+        raise PermissionDenied
+
+    private_chats = []
+    group_chats = []
+    message_requests = []
+
+    unread_count = 0
+    incoming_request_count = 0
+
+    # Private conversations belonging to the current user.
+    conversations = PrivateConversation.objects.filter(
+        Q(participant_one=request.user)
+        | Q(participant_two=request.user)
+    ).order_by("-updated_at")
+
+    for conversation in conversations:
+
+        if conversation.participant_one_id == request.user.id:
+            other_user = conversation.participant_two
+        else:
+            other_user = conversation.participant_one
+
+        if conversation.status == "accepted":
+
+            latest_message = PrivateMessage.objects.filter(
+                conversation=conversation
+            ).order_by("-created_at", "-pk").first()
+
+            unread = PrivateMessage.objects.filter(
+                conversation=conversation,
+                is_read=False,
+            ).exclude(
+                sender=request.user
+            ).count()
+
+            unread_count += unread
+
+            private_chats.append({
+                "conversation": conversation,
+                "other_user": other_user,
+                "latest_message": latest_message,
+                "unread": unread,
+            })
+
+        elif conversation.status == "pending":
+
+            is_incoming = (
+                conversation.requested_by_id != request.user.id
+            )
+
+            if is_incoming:
+                incoming_request_count += 1
+
+            message_requests.append({
+                "conversation": conversation,
+                "other_user": other_user,
+                "is_incoming": is_incoming,
+            })
+
+    # Independent projects the student owns or has joined.
+    accepted_project_ids = list(
+        ProjectApplication.objects.filter(
+            applicant=request.user,
+            status="accepted",
+        ).values_list("project_id", flat=True)
     )
 
+    independent_projects = Project.objects.filter(
+        Q(creator=request.user)
+        | Q(pk__in=accepted_project_ids),
+        class_group__isnull=True,
+    )
+
+    # Classroom projects require both class and team membership.
+    enrolled_class_ids = list(
+        Class.objects.filter(
+            members=request.user
+        ).values_list("pk", flat=True)
+    )
+
+    classroom_team_ids = list(
+        Team.objects.filter(
+            members=request.user,
+            class_group_id__in=enrolled_class_ids,
+        ).values_list("pk", flat=True)
+    )
+
+    classroom_projects = Project.objects.filter(
+        class_group_id__in=enrolled_class_ids,
+        team_id__in=classroom_team_ids,
+    )
+
+    projects = (
+        list(independent_projects)
+        + list(classroom_projects)
+    )
+
+    for project in projects:
+
+        latest_message = ProjectChatMessage.objects.filter(
+            project=project
+        ).order_by("-created_at", "-pk").first()
+
+        group_chats.append({
+            "project": project,
+            "latest_message": latest_message,
+            "last_activity": (
+                latest_message.created_at
+                if latest_message
+                else project.created_at
+            ),
+        })
+
+    group_chats.sort(
+        key=lambda chat: chat["last_activity"],
+        reverse=True,
+    )
+
+    return render(
+        request,
+        "accounts/messages_dashboard.html",
+        {
+            "private_chats": private_chats,
+            "group_chats": group_chats,
+            "message_requests": message_requests,
+            "unread_count": unread_count,
+            "incoming_request_count": incoming_request_count,
+        },
+    )

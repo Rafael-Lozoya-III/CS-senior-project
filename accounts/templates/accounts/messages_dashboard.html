@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Messages - Team Match{% endblock %}
+
+{% block content %}
+
+<div class="messages-hub">
+
+    <section class="messages-hero">
+
+        <span class="messages-eyebrow">
+            YOUR COMMUNICATION HUB
+        </span>
+
+        <h1>Stay connected.</h1>
+
+        <p>
+            Your conversations, teammates, and collaborations
+            — all in one place.
+        </p>
+
+        <i class="fa-solid fa-comments messages-hero-icon"></i>
+
+    </section>
+
+    <section class="messages-overview">
+
+        <div class="messages-stat">
+            <span class="messages-stat-icon">
+                <i class="fa-solid fa-message"></i>
+            </span>
+            <div>
+                <small>Private Messages</small>
+                <strong>{{ private_chats|length }}</strong>
+            </div>
+        </div>
+
+        <div class="messages-stat">
+            <span class="messages-stat-icon messages-purple">
+                <i class="fa-solid fa-users"></i>
+            </span>
+            <div>
+                <small>Group Chats</small>
+                <strong>{{ group_chats|length }}</strong>
+            </div>
+        </div>
+
+        <div class="messages-stat">
+            <span class="messages-stat-icon messages-teal">
+                <i class="fa-solid fa-envelope"></i>
+            </span>
+            <div>
+                <small>Incoming Requests</small>
+                <strong>{{ incoming_request_count }}</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <div class="messages-heading">
+        <h2>Your conversations</h2>
+
+        {% if unread_count %}
+            <span class="messages-unread-summary">
+                {{ unread_count }} unread
+            </span>
+        {% endif %}
+    </div>
+
+    <div class="messages-filters">
+
+        <button type="button"
+                class="messages-filter active"
+                data-filter="all"
+                aria-pressed="true">
+            All
+        </button>
+
+        <button type="button"
+                class="messages-filter"
+                data-filter="private"
+                aria-pressed="false">
+            Private
+        </button>
+
+        <button type="button"
+                class="messages-filter"
+                data-filter="groups"
+                aria-pressed="false">
+            Groups
+        </button>
+
+        <button type="button"
+                class="messages-filter"
+                data-filter="requests"
+                aria-pressed="false">
+            Requests
+        </button>
+
+    </div>
+
+    <!-- Private conversations -->
+    <section class="messages-section" data-section="private">
+
+        <h3>
+            <i class="fa-solid fa-message"></i>
+            Private Messages
+        </h3>
+
+        <div class="messages-list">
+
+            {% for chat in private_chats %}
+
+                <a href="{% url 'private_conversation' chat.conversation.id %}?from=messages"
+                   class="messages-row {% if chat.unread %}messages-row-unread{% endif %}">
+
+                    <span class="messages-avatar">
+                        {{ chat.other_user.username|first|upper }}
+                    </span>
+
+                    <div class="messages-row-content">
+
+                        <strong>{{ chat.other_user.username }}</strong>
+
+                        <p>
+                            {% if chat.latest_message %}
+
+                                {% if chat.latest_message.sender_id == request.user.id %}
+                                    You:
+                                {% endif %}
+
+                                {{ chat.latest_message.body|truncatechars:85 }}
+
+                            {% else %}
+                                Start a conversation.
+                            {% endif %}
+                        </p>
+
+                    </div>
+
+                    <div class="messages-row-meta">
+
+                        {% if chat.latest_message %}
+                            <small>
+                                {{ chat.latest_message.created_at|date:"M d" }}
+                            </small>
+                        {% endif %}
+
+                        {% if chat.unread %}
+                            <span class="messages-unread">
+                                {{ chat.unread }}
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <i class="fa-solid fa-chevron-right messages-chevron"></i>
+
+                </a>
+
+            {% empty %}
+
+                <div class="messages-empty">
+                    <i class="fa-regular fa-message"></i>
+                    <h4>No private conversations yet</h4>
+                    <p>Visit a student's profile to start chatting.</p>
+                    <a href="{% url 'discover' %}">
+                        Discover Students
+                    </a>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <!-- Group chats -->
+    <section class="messages-section" data-section="groups">
+
+        <h3>
+            <i class="fa-solid fa-users"></i>
+            Group Chats
+        </h3>
+
+        <div class="messages-list">
+
+            {% for chat in group_chats %}
+
+                <a href="{% url 'project_chat' chat.project.id %}?from=messages"
+                   class="messages-row">
+
+                    <span class="messages-avatar messages-group-avatar">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+
+                    <div class="messages-row-content">
+
+                        <strong>{{ chat.project.title }}</strong>
+
+                        <span class="messages-team-label">
+                            {% if chat.project.class_group %}
+                                {{ chat.project.class_group.name }}
+                            {% else %}
+                                Independent Team
+                            {% endif %}
+                        </span>
+
+                        <p>
+                            {% if chat.latest_message %}
+
+                                {% if chat.latest_message.sender_id == request.user.id %}
+                                    You:
+                                {% else %}
+                                    {{ chat.latest_message.sender.username }}:
+                                {% endif %}
+
+                                {{ chat.latest_message.body|truncatechars:75 }}
+
+                            {% else %}
+                                Start a conversation with your team.
+                            {% endif %}
+                        </p>
+
+                    </div>
+
+                    <div class="messages-row-meta">
+
+                        {% if chat.latest_message %}
+                            <small>
+                                {{ chat.latest_message.created_at|date:"M d" }}
+                            </small>
+                        {% endif %}
+
+                    </div>
+
+                    <i class="fa-solid fa-chevron-right messages-chevron"></i>
+
+                </a>
+
+            {% empty %}
+
+                <div class="messages-empty">
+                    <i class="fa-solid fa-users"></i>
+                    <h4>No group chats yet</h4>
+                    <p>Create or join a project to chat with your team.</p>
+                    <a href="{% url 'my_teams' %}">
+                        View My Teams
+                    </a>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <!-- Message requests -->
+    <section class="messages-section" data-section="requests">
+
+        <h3>
+            <i class="fa-solid fa-envelope"></i>
+            Message Requests
+        </h3>
+
+        <div class="messages-list">
+
+            {% for item in message_requests %}
+
+                <a href="{% url 'private_conversation' item.conversation.id %}?from=messages"
+                   class="messages-row">
+
+                    <span class="messages-avatar">
+                        {{ item.other_user.username|first|upper }}
+                    </span>
+
+                    <div class="messages-row-content">
+
+                        <strong>{{ item.other_user.username }}</strong>
+
+                        <p>
+                            {% if item.is_incoming %}
+                                Would like to start a conversation.
+                            {% else %}
+                                Waiting for your request to be accepted.
+                            {% endif %}
+                        </p>
+
+                    </div>
+
+                    {% if item.is_incoming %}
+                        <span class="messages-request-badge">
+                            New Request
+                        </span>
+                    {% else %}
+                        <span class="messages-request-badge outgoing">
+                            Pending
+                        </span>
+                    {% endif %}
+
+                    <i class="fa-solid fa-chevron-right messages-chevron"></i>
+
+                </a>
+
+            {% empty %}
+
+                <div class="messages-empty">
+                    <i class="fa-regular fa-envelope"></i>
+                    <h4>No pending requests</h4>
+                    <p>New message requests will appear here.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'accounts/messages-dashboard.js' %}" defer></script>
+{% endblock %}

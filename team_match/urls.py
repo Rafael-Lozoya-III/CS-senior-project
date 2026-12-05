@@ -69,6 +69,11 @@ urlpatterns = [
         name="start_conversation",
     ),
     path(
+        "messages/",
+        account_views.messages_dashboard,
+        name="messages_dashboard",
+    ),
+    path(
         "messages/<str:conversation_id>/",
         account_views.private_conversation,
         name="private_conversation",

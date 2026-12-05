@@ -1,0 +1,418 @@
+.messages-hub {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 30px 24px 60px;
+}
+
+/* Hero */
+
+.messages-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 36px;
+    border-radius: 20px;
+    background: linear-gradient(120deg, #102d4e, #2458a6);
+    color: white;
+    margin-bottom: 22px;
+}
+
+.messages-eyebrow {
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    color: #bfdbfe;
+}
+
+.messages-hero h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 12px 0;
+    color: white;
+}
+
+.messages-hero p {
+    max-width: 460px;
+    color: #dbeafe;
+    line-height: 1.7;
+    margin: 0;
+}
+
+.messages-hero-icon {
+    position: absolute;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-10deg);
+    font-size: 105px;
+    opacity: 0.12;
+    pointer-events: none;
+}
+
+/* Overview cards */
+
+.messages-overview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+}
+
+.messages-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    border-radius: 14px;
+}
+
+.messages-stat-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 12px;
+}
+
+.messages-purple {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+.messages-teal {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.messages-stat small {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.messages-stat strong {
+    display: block;
+    font-size: 24px;
+    color: #0f172a;
+    margin-top: 3px;
+}
+
+/* Heading and filters */
+
+.messages-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.messages-heading h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.messages-unread-summary {
+    color: #2563eb;
+    background: #dbeafe;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.messages-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 26px;
+}
+
+.messages-filter {
+    padding: 9px 20px;
+    border: 1px solid #dbe3ed;
+    background: white;
+    border-radius: 9px;
+    color: #64748b;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.messages-filter:hover {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.messages-filter.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+/* Conversation sections */
+
+.messages-section {
+    margin-bottom: 28px;
+}
+
+.messages-section[hidden] {
+    display: none !important;
+}
+
+.messages-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    color: #334155;
+    margin-bottom: 12px;
+}
+
+.messages-section h3 i {
+    color: #2563eb;
+}
+
+.messages-list {
+    overflow: hidden;
+    border: 1px solid #dbe3ed;
+    border-radius: 15px;
+    background: white;
+}
+
+.messages-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    text-decoration: none;
+    color: #0f172a;
+    border-bottom: 1px solid #edf2f7;
+    transition: background 0.2s;
+}
+
+.messages-row:last-child {
+    border-bottom: none;
+}
+
+.messages-row:hover {
+    background: #f8fafc;
+}
+
+.messages-row-unread {
+    background: #eff6ff;
+}
+
+.messages-avatar {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 50%;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.messages-group-avatar {
+    border-radius: 12px;
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+.messages-row-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.messages-row-content strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 5px;
+    overflow-wrap: anywhere;
+}
+
+.messages-row-content p {
+    color: #64748b;
+    font-size: 13px;
+    margin: 4px 0 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.messages-row-unread .messages-row-content p {
+    color: #334155;
+    font-weight: 600;
+}
+
+.messages-team-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #7c3aed;
+}
+
+.messages-row-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.messages-row-meta small {
+    color: #94a3b8;
+    white-space: nowrap;
+}
+
+.messages-unread {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    background: #2563eb;
+    color: white;
+    font-size: 11px;
+    border-radius: 20px;
+}
+
+.messages-chevron {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.messages-request-badge {
+    padding: 6px 10px;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.messages-request-badge.outgoing {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* Empty states */
+
+.messages-empty {
+    padding: 32px 20px;
+    text-align: center;
+}
+
+.messages-empty > i {
+    color: #94a3b8;
+    font-size: 26px;
+}
+
+.messages-empty h4 {
+    color: #334155;
+    margin: 12px 0 6px;
+}
+
+.messages-empty p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.messages-empty a {
+    display: inline-block;
+    color: #2563eb;
+    font-weight: 600;
+    font-size: 13px;
+    margin-top: 10px;
+    text-decoration: none;
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+    .messages-hub {
+        padding: 20px 14px 40px;
+    }
+
+    .messages-hero {
+        padding: 24px;
+    }
+
+    .messages-hero-icon {
+        right: 15px;
+        font-size: 75px;
+    }
+
+    .messages-overview {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .messages-stat {
+        padding: 14px;
+    }
+
+    .messages-row {
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .messages-avatar {
+        width: 38px;
+        height: 38px;
+    }
+
+    .messages-filter {
+        padding: 8px 14px;
+    }
+}
+
+/* Navbar messaging link */
+
+.tm-messages-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    flex-shrink: 0;
+    width: auto;
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    color: #334155;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-sizing: border-box;
+    transition: background 0.2s, color 0.2s;
+}
+
+.tm-messages-link i {
+    font-size: 15px;
+}
+
+.tm-messages-link:hover,
+.tm-messages-link.active {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.tm-messages-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    background: #2563eb;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 20px;
+}

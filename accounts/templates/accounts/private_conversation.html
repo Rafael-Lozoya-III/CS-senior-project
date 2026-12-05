@@ -5,111 +5,220 @@
 
 {% block content %}
 
-<div style="max-width: 800px; margin: 40px auto; padding: 20px;">
+<div class="tm-chat-page tm-private-page">
 
-    <a href="{% url 'student_public_profile' other_user.username %}">
-        ← Back to Profile
+    {% if request.GET.from == "messages" %}
+
+    <a href="{% url 'messages_dashboard' %}"
+       class="tm-private-back">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Messages
     </a>
 
-    <h1>Conversation with {{ other_user.username }}</h1>
+    {% else %}
 
-    {% if conversation.status == "pending" %}
+        <a href="{% url 'student_public_profile' other_user.username %}"
+        class="tm-private-back">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to Profile
+        </a>
 
-        {% if is_requester %}
+    {% endif %}
 
-            <h3>Message Request Sent</h3>
+    <div class="tm-private-heading">
+        <div>
+            <h1>Messages</h1>
+            <p>Stay connected with your classmates and teammates.</p>
+        </div>
 
-            <p>
-                Waiting for {{ other_user.username }}
-                to accept your message request.
-            </p>
+        <span class="tm-private-badge">
+            <i class="fa-solid fa-lock"></i>
+            Private Conversation
+        </span>
+    </div>
 
-        {% else %}
+    <section class="tm-chat-main">
 
-            <h3>New Message Request</h3>
+        <div class="tm-chat-topbar tm-private-topbar">
 
-            <p>
-                {{ other_user.username }} would like
-                to start a conversation with you.
-            </p>
+            <div class="tm-private-avatar">
+                {{ other_user.username|first|upper }}
+            </div>
 
-            <form method="post"
-                  action="{% url 'respond_message_request' conversation.id %}">
+            <div class="tm-private-user">
+                <h2>{{ other_user.username }}</h2>
+                <p>Direct message</p>
+            </div>
+
+            <a href="{% url 'student_public_profile' other_user.username %}"
+               class="tm-private-profile">
+                <i class="fa-solid fa-user"></i>
+                View Profile
+            </a>
+
+        </div>
+
+        {% if conversation.status == "pending" %}
+
+            <div class="tm-chat-messages">
+                <div class="tm-private-empty">
+
+                    <i class="fa-regular fa-envelope"></i>
+
+                    {% if is_requester %}
+
+                        <h3>Message Request Sent</h3>
+
+                        <p>
+                            Waiting for {{ other_user.username }}
+                            to accept your message request.
+                        </p>
+
+                    {% else %}
+
+                        <h3>New Message Request</h3>
+
+                        <p>
+                            {{ other_user.username }} would like
+                            to start a conversation with you.
+                        </p>
+
+                        <form method="post"
+                              action="{% url 'respond_message_request' conversation.id %}{% if request.GET.from == 'messages' %}?from=messages{% endif %}"
+                              class="tm-private-request-actions">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    name="decision"
+                                    value="accept"
+                                    class="tm-private-accept">
+                                <i class="fa-solid fa-check"></i>
+                                Accept
+                            </button>
+
+                            <button type="submit"
+                                    name="decision"
+                                    value="reject"
+                                    class="tm-private-decline">
+                                Decline
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+        {% elif conversation.status == "rejected" %}
+
+            <div class="tm-chat-messages">
+                <div class="tm-private-empty">
+                    <i class="fa-solid fa-lock"></i>
+                    <h3>Message Request Declined</h3>
+                    <p>This conversation is currently unavailable.</p>
+                </div>
+            </div>
+
+        {% elif conversation.status == "accepted" %}
+
+            <div class="tm-chat-messages" id="private-chat-history">
+
+                {% for message in chat_messages %}
+
+                    {% ifchanged message.created_at|date:"Y-m-d" %}
+                        <div class="tm-private-date">
+                            {{ message.created_at|date:"F j, Y" }}
+                        </div>
+                    {% endifchanged %}
+
+                    <div class="tm-chat-message {% if message.sender_id == request.user.id %}tm-chat-own{% endif %}">
+
+                        {% if message.sender_id != request.user.id %}
+                            <div class="tm-private-message-avatar">
+                                {{ message.sender.username|first|upper }}
+                            </div>
+                        {% endif %}
+
+                        <div class="tm-chat-message-content">
+
+                            <div class="tm-chat-meta">
+
+                                <strong>
+                                    {% if message.sender_id == request.user.id %}
+                                        Me
+                                    {% else %}
+                                        {{ message.sender.username }}
+                                    {% endif %}
+                                </strong>
+
+                                <span>
+                                    {{ message.created_at|date:"g:i A" }}
+                                </span>
+
+                            </div>
+
+                            <div class="tm-chat-bubble">
+                                {{ message.body|linebreaksbr }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="tm-private-empty">
+                        <i class="fa-regular fa-comments"></i>
+                        <h3>Start a conversation</h3>
+                        <p>No messages yet. Say hello!</p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <form method="post" class="tm-chat-compose">
 
                 {% csrf_token %}
 
-                <button type="submit"
-                        name="decision"
-                        value="accept">
-                    Accept
-                </button>
+                <textarea name="body"
+                          maxlength="2000"
+                          placeholder="Write a message..."
+                          aria-label="Write a message"
+                          required></textarea>
 
                 <button type="submit"
-                        name="decision"
-                        value="reject">
-                    Decline
+                        class="tm-private-send"
+                        aria-label="Send message"
+                        title="Send message">
+                    <i class="fa-solid fa-paper-plane"></i>
                 </button>
 
             </form>
 
         {% endif %}
 
-    {% elif conversation.status == "rejected" %}
+    </section>
 
-        <h3>Message Request Declined</h3>
-        <p>This conversation is currently unavailable.</p>
-
-    {% elif conversation.status == "accepted" %}
-
-        <div style="margin: 25px 0;">
-
-            {% for message in chat_messages %}
-
-                <div style="padding: 12px; margin-bottom: 10px;
-                            background: #f1f5f9; border-radius: 8px;">
-
-                    <strong>
-                        {% if message.sender_id == request.user.id %}
-                            Me
-                        {% else %}
-                            {{ message.sender.username }}
-                        {% endif %}
-                    </strong>
-
-                    <p>{{ message.body|linebreaksbr }}</p>
-
-                    <small>
-                        {{ message.created_at|date:"M d, g:i A" }}
-                    </small>
-
-                </div>
-
-            {% empty %}
-
-                <p>No messages yet. Say hello!</p>
-
-            {% endfor %}
-
-        </div>
-
-        <form method="post">
-
-            {% csrf_token %}
-
-            <textarea name="body"
-                      maxlength="2000"
-                      placeholder="Write a message..."
-                      required
-                      style="width: 100%; min-height: 80px;"></textarea>
-
-            <button type="submit">
-                Send Message
-            </button>
-
-        </form>
-
-    {% endif %}
+    <p class="tm-private-footer">
+        <i class="fa-solid fa-lock"></i>
+        This conversation is only accessible to its participants.
+    </p>
 
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const history = document.getElementById("private-chat-history");
+
+        if (history) {
+            history.scrollTop = history.scrollHeight;
+        }
+    });
+</script>
 {% endblock %}

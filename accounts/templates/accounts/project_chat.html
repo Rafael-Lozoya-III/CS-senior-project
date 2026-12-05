@@ -7,10 +7,21 @@
 
     <div class="tm-chat-heading">
         <div>
-            <a class="tm-chat-back"
-               href="{% url 'project_workspace' project.id %}">
-                &larr; Back to Team Workspace
-            </a>
+    {% if request.GET.from == "messages" %}
+
+        <a class="tm-chat-back"
+        href="{% url 'messages_dashboard' %}">
+            &larr; Back to Messages
+        </a>
+
+    {% else %}
+
+        <a class="tm-chat-back"
+        href="{% url 'project_workspace' project.id %}">
+            &larr; Back to Team Workspace
+        </a>
+
+    {% endif %}
 
             <h1># {{ project.title }}</h1>
             <p>Private team workspace</p>
