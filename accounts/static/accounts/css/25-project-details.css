@@ -1,0 +1,677 @@
+
+/* ==========================================
+   PROJECT DETAILS REDESIGN
+   ========================================== */
+
+.pd-page {
+    width: 100%;
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 30px 24px 70px;
+    color: #0f172a;
+    box-sizing: border-box;
+}
+
+.pd-page * {
+    box-sizing: border-box;
+}
+
+.pd-page a {
+    text-decoration: none;
+}
+
+.pd-page form {
+    margin: 0;
+}
+
+.pd-back {
+    margin-bottom: 22px;
+}
+
+.pd-back a {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pd-back a:hover {
+    text-decoration: underline;
+}
+
+/* Project hero */
+
+.pd-hero {
+    padding: 30px;
+    background: linear-gradient(135deg, #eff6ff, #ffffff);
+    border: 1px solid #bfdbfe;
+    border-radius: 18px;
+    margin-bottom: 20px;
+}
+
+.pd-hero-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.pd-hero-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 14px;
+    font-size: 24px;
+}
+
+.pd-hero-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.pd-eyebrow {
+    margin: 0 0 7px;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.pd-hero h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.pd-created-by {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.pd-created-by a {
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.pd-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.pd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    background: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pd-badge i {
+    color: #2563eb;
+}
+
+.pd-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pd-status-open {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.pd-status-full {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.pd-status-pending {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.pd-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid #dbeafe;
+}
+
+/* Buttons */
+
+.pd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.pd-btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.pd-btn-primary:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.pd-btn-secondary {
+    background: #ffffff;
+    color: #2563eb;
+    border-color: #dbeafe;
+}
+
+.pd-btn-secondary:hover {
+    background: #eff6ff;
+}
+
+.pd-btn-success {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.pd-btn-success:hover {
+    background: #15803d;
+}
+
+.pd-btn-danger {
+    background: #fff;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+.pd-btn-danger:hover {
+    background: #fef2f2;
+}
+
+.pd-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Statistics */
+
+.pd-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.pd-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #dbe3ee;
+    border-radius: 13px;
+}
+
+.pd-stat i {
+    color: #2563eb;
+    font-size: 18px;
+}
+
+.pd-stat strong {
+    font-size: 27px;
+    line-height: 1.2;
+}
+
+.pd-stat span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+/* Shared cards */
+
+.pd-card {
+    padding: 25px;
+    margin-bottom: 20px;
+    background: #ffffff;
+    border: 1px solid #dbe3ee;
+    border-radius: 15px;
+}
+
+.pd-card h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 18px;
+    font-size: 18px;
+    font-weight: 750;
+}
+
+.pd-card h2 i {
+    color: #2563eb;
+    font-size: 17px;
+}
+
+.pd-card h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.pd-muted {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.pd-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.pd-section-header h2 {
+    margin: 0;
+}
+
+.pd-section-header p {
+    margin-top: 7px;
+}
+
+.pd-description {
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.pd-interests {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.pd-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pd-tag {
+    display: inline-flex;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Skill requirements */
+
+.pd-skills-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.pd-skill-column > .pd-muted {
+    margin-bottom: 14px;
+}
+
+.pd-skill {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 15px;
+    margin-bottom: 9px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 9px;
+}
+
+.pd-skill strong {
+    color: #334155;
+    font-size: 13px;
+}
+
+.pd-skill span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.pd-skill-core {
+    background: #eff6ff;
+    border-color: #dbeafe;
+}
+
+.pd-skill-core strong {
+    color: #1d4ed8;
+}
+
+/* Team capacity */
+
+.pd-capacity {
+    display: block;
+    width: 100%;
+    height: 7px;
+    margin: 0 0 20px;
+    border: none;
+    border-radius: 20px;
+    overflow: hidden;
+    appearance: none;
+    background: #e2e8f0;
+    accent-color: #2563eb;
+}
+
+.pd-capacity::-webkit-progress-bar {
+    background: #e2e8f0;
+    border-radius: 20px;
+}
+
+.pd-capacity::-webkit-progress-value {
+    background: #2563eb;
+    border-radius: 20px;
+}
+
+.pd-capacity::-moz-progress-bar {
+    background: #2563eb;
+    border-radius: 20px;
+}
+
+/* Member and applicant rows */
+
+.pd-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.pd-person:last-child {
+    border-bottom: 0;
+}
+
+.pd-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.pd-person-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 5px;
+    overflow-wrap: anywhere;
+}
+
+.pd-person-info strong {
+    font-size: 14px;
+}
+
+.pd-person-info small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.pd-profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pd-profile-link:hover {
+    text-decoration: underline;
+}
+
+.pd-application {
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+}
+
+.pd-application .pd-person {
+    padding-top: 0;
+    border-bottom: 0;
+}
+
+.pd-review-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    padding-top: 12px;
+    border-top: 1px solid #edf2f7;
+}
+
+/* Potential teammates */
+
+.pd-sort {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 18px;
+    border-radius: 9px;
+    background: #f1f5f9;
+}
+
+.pd-sort a {
+    padding: 8px 14px;
+    border-radius: 7px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pd-sort a.active {
+    background: #ffffff;
+    color: #2563eb;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.pd-candidates {
+    display: grid;
+    gap: 12px;
+}
+
+.pd-candidate {
+    padding: 15px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+}
+
+.pd-candidate .pd-person {
+    padding-top: 0;
+    margin-bottom: 12px;
+}
+
+.pd-candidate-name {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.pd-candidate-name:hover {
+    color: #2563eb;
+}
+
+.pd-person-info .pd-eligible {
+    color: #15803d;
+}
+
+.pd-person-info .pd-missing {
+    color: #b45309;
+}
+
+.pd-match-score {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.pd-match-score strong {
+    color: #2563eb;
+    font-size: 23px;
+}
+
+.pd-match-score small {
+    color: #64748b;
+    font-size: 10px;
+}
+
+/* Empty states */
+
+.pd-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    padding: 25px 15px;
+    margin: 0;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.pd-empty > i {
+    color: #94a3b8;
+    font-size: 25px;
+}
+
+.pd-empty strong {
+    color: #334155;
+    font-size: 14px;
+}
+
+.pd-empty p {
+    margin: 0;
+}
+
+/* Project management */
+
+.pd-delete-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-top: 18px;
+    margin-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.pd-delete-row h3 {
+    color: #dc2626;
+}
+
+/* Responsive layout */
+
+@media (max-width: 650px) {
+
+    .pd-page {
+        padding: 22px 14px 50px;
+    }
+
+    .pd-hero,
+    .pd-card {
+        padding: 18px;
+    }
+
+    .pd-hero-top {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .pd-hero h1 {
+        font-size: 24px;
+    }
+
+    .pd-hero-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 19px;
+    }
+
+    .pd-stats {
+        gap: 8px;
+    }
+
+    .pd-stat {
+        padding: 12px;
+    }
+
+    .pd-stat strong {
+        font-size: 22px;
+    }
+
+    .pd-stat span {
+        font-size: 11px;
+    }
+
+    .pd-skills-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .pd-person {
+        flex-wrap: wrap;
+    }
+
+    .pd-card h2 {
+        font-size: 16px;
+    }
+
+    .pd-profile-link {
+        font-size: 11px;
+    }
+
+}

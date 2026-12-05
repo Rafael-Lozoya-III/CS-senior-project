@@ -736,6 +736,14 @@ def project_detail(request, project_id):
             )
 
     member_count = accepted_members.count() + 1
+    available_spots = max(
+        project.max_members - member_count,
+        0,
+    )
+
+    is_owner = project.creator_id == request.user.id
+
+    is_project_full = available_spots == 0
 
     user_application = None
 
@@ -773,6 +781,7 @@ def project_detail(request, project_id):
             "project": project,
             "core_skills": core_skills,
             "supporting_skills": supporting_skills,
+            "skill_count": len(core_skills) + len(supporting_skills),
             "applications": applications,
             "accepted_members": accepted_members,
             "member_count": member_count,
@@ -783,6 +792,9 @@ def project_detail(request, project_id):
             "can_view_candidates": can_view_candidates,
             "can_edit_project": can_edit_project,
             "sort_candidates_by_match": sort_candidates_by_match,
+            "available_spots": available_spots,
+            "is_owner": is_owner,
+            "is_project_full": is_project_full,
         },
     )
 

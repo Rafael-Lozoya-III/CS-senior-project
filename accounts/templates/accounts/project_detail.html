@@ -5,341 +5,583 @@
 
 {% block content %}
 
+<div class="pd-page">
 
-{% if back_source == "classroom" and project.class_group %}
-    <a href="{{ project.class_group.get_absolute_url }}"
-       class="back-link">
-        <i class="fa-solid fa-arrow-left"></i>
-        Back to {{ project.class_group.name }}
-    </a>
-
-{% elif back_source == "home" %}
-    <a href="{% url 'home' %}" class="back-link">
-        ← Back to Home
-    </a>
-
-{% elif back_source == "workspace" %}
-    <a href="{% url 'project_workspace' project.id %}"
-       class="back-link">
-        <i class="fa-solid fa-arrow-left"></i>
-        Back to Workspace
-    </a>
-
-{% elif back_source == "my_teams" %}
-    <a href="{% url 'my_teams' %}" class="back-link">
-        ← Back to My Teams
-    </a>
-
-{% else %}
-    <a href="{% url 'discover' %}" class="back-link">
-        ← Back to Discovery
-    </a>
-{% endif %}
-
-{% if can_access_chat and back_source == "my_teams" %}
-    <div class="project-chat-actions">
-        <a href="{% url 'project_chat' project.id %}"
-           class="project-chat-link">
-            <i class="fa-solid fa-comments"></i>
-            Group Chat
-        </a>
+    <!-- Back Navigation -->
+    <div class="pd-back">
+        {% if back_source == "classroom" and project.class_group %}
+            <a href="{{ project.class_group.get_absolute_url }}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to {{ project.class_group.name }}
+            </a>
+        {% elif back_source == "home" %}
+            <a href="{% url 'home' %}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Home
+            </a>
+        {% elif back_source == "workspace" %}
+            <a href="{% url 'project_workspace' project.id %}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Workspace
+            </a>
+        {% elif back_source == "my_teams" %}
+            <a href="{% url 'my_teams' %}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to My Teams
+            </a>
+        {% else %}
+            <a href="{% url 'discover' %}">
+                <i class="fa-solid fa-arrow-left"></i>
+                Back to Discover
+            </a>
+        {% endif %}
     </div>
-{% endif %}
-
-
-<section class="project-detail-card">
 
     <!-- Project Header -->
-    <div class="project-detail-header">
-        <div>
-            <p class="project-course">
-                {% if project.class_group %}
-                    {{ project.class_group.name }}
-                {% else %}
-                    Independent Project
-                {% endif %}
-            </p>
+    <section class="pd-hero">
 
-            <h1 class="project-detail-title">
-                {{ project.title }}
-            </h1>
-        </div>
-
-        <span class="member-count">
-            Max {{ project.max_members }} members
-        </span>
-    </div>
-
-    {% if can_edit_project %}
-        <div class="project-detail-actions">
-            <a class="apply-button" href="{% url 'edit_project' project.id %}">
-                Edit Project
-            </a>
-        </div>
-    {% endif %}
-
-    <!-- Project Description -->
-    <div class="project-detail-section">
-        <h2>Description</h2>
-        <p>{{ project.description }}</p>
-    </div>
-
-    {% if project.interests.all %}
-        <div class="project-detail-section">
-            <h2>Interests</h2>
-            <div class="tags">
-                {% for interest in project.interests.all %}
-                    <span class="tag">{{ interest.name }}</span>
-                {% endfor %}
+        <div class="pd-hero-top">
+            <div class="pd-hero-icon">
+                <i class="fa-solid fa-folder-open"></i>
             </div>
-        </div>
-    {% endif %}
 
-    <div class="project-detail-section">
-        <h2>Core Skills</h2>
-        {% if core_skills %}
-            <div class="tags">
-                {% for skill in core_skills %}
-                    <span class="tag">{{ skill.skill.name }} · {{ skill.get_min_level_display }}</span>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p>No core skills listed.</p>
-        {% endif %}
-    </div>
+            <div class="pd-hero-info">
+                <p class="pd-eyebrow">
+                    {% if project.class_group %}
+                        CLASSROOM PROJECT
+                    {% else %}
+                        INDEPENDENT PROJECT
+                    {% endif %}
+                </p>
 
-    <div class="project-detail-section">
-        <h2>Supporting Skills</h2>
-        {% if supporting_skills %}
-            <div class="tags">
-                {% for skill in supporting_skills %}
-                    <span class="tag">{{ skill.skill.name }} · {{ skill.get_min_level_display }}</span>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p>No supporting skills listed.</p>
-        {% endif %}
-    </div>
+                <h1>{{ project.title }}</h1>
 
-    <!-- Project Creator -->
-    <div class="project-detail-section">
-        <h2>Project Creator</h2>
-
-        <div class="tags">
-            <span class="tag">
-                <a href="{% url 'student_public_profile' project.creator.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
-                class="project-creator-link">
-                    {{ project.creator.get_full_name|default:project.creator.username }}
-                </a>
-            </span>
-        </div>
-
-    
-        {% if project.creator_id == request.user.id %}
-            <form
-                method="POST"
-                action="{% url 'delete_project' project.id %}"
-                onsubmit="return confirm('Are you sure you want to permanently delete this project? This cannot be undone.');"
-            >
-                {% csrf_token %}
-
-                <button type="submit" class="tm-delete-project-btn">
-                    <i class="fas fa-trash-alt"></i>
-                    Delete Project
-                </button>
-            </form>
-        {% endif %}
-    </div>
-
-    <!-- Team Members: Visible to Everyone -->
-    <div class="project-detail-section">
-        <h2>
-            Team Members ({{ member_count }}/{{ project.max_members }})
-        </h2>
-
-        <div class="tags">
-            <span class="tag">
-                <a href="{% url 'student_public_profile' project.creator.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
-                    class="project-creator-link">
-                    {{ project.creator.username }}
-                </a>
-                (Creator)
-            </span>
-
-            {% for member in accepted_members %}
-                <span class="tag">
-                    <a href="{% url 'student_public_profile' member.applicant.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
-                        class="project-creator-link">
-                        {{ member.applicant.username }}
+                <p class="pd-created-by">
+                    Created by
+                    <a href="{% url 'student_public_profile' project.creator.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                        {{ project.creator.get_full_name|default:project.creator.username }}
                     </a>
+                </p>
+            </div>
+
+            {% if is_project_full %}
+                <span class="pd-status pd-status-full">
+                    Team Full
                 </span>
-            {% endfor %}
+            {% else %}
+                <span class="pd-status pd-status-open">
+                    Recruiting
+                </span>
+            {% endif %}
         </div>
 
-        <p>
-            Students can apply to join this project.
-            The project creator reviews applications.
-        </p>
-    </div>
+        <div class="pd-badges">
 
-    <!-- Pending Applications: Creator Only -->
-    {% if project.creator == request.user %}
-        <div class="project-detail-section">
-            <h2>Pending Applications</h2>
+            {% if project.class_group %}
+                <span class="pd-badge">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    {{ project.class_group.name }}
+                </span>
+            {% endif %}
 
-            {% for application in applications %}
-                <div class="project-application-row">
+            <span class="pd-badge">
+                <i class="fa-solid fa-users"></i>
+                {{ member_count }}/{{ project.max_members }} Members
+            </span>
 
-                    <span class="tag">
-                        {{ application.applicant.username }}
+            <span class="pd-badge">
+                <i class="fa-solid fa-user-plus"></i>
+                {{ available_spots }} Open Spot{{ available_spots|pluralize }}
+            </span>
+
+            {% if is_owner %}
+                <span class="pd-badge">
+                    <i class="fa-solid fa-user-shield"></i>
+                    Project Owner
+                </span>
+            {% endif %}
+
+        </div>
+
+        <div class="pd-hero-actions">
+
+            {% if can_access_chat %}
+                <a class="pd-btn pd-btn-primary"
+                   href="{% url 'project_workspace' project.id %}">
+                    <i class="fa-solid fa-table-columns"></i>
+                    Open Workspace
+                </a>
+            {% endif %}
+
+            {% if can_edit_project %}
+                <a class="pd-btn pd-btn-secondary"
+                   href="{% url 'edit_project' project.id %}">
+                    <i class="fa-solid fa-pen"></i>
+                    Edit Project
+                </a>
+            {% endif %}
+
+            {% if can_access_chat %}
+                <a class="pd-btn pd-btn-secondary"
+                   href="{% url 'project_chat' project.id %}">
+                    <i class="fa-solid fa-comments"></i>
+                    Group Chat
+                </a>
+            {% endif %}
+
+            {% if not is_owner and not can_access_chat %}
+
+                {% if user_application.status == "pending" %}
+
+                    <span class="pd-status pd-status-pending">
+                        <i class="fa-solid fa-clock"></i>
+                        Application Pending
                     </span>
 
-                    <a href="{% url 'student_public_profile' application.applicant.username %}?from=project&project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}"
-                    class="project-applicant-profile-link">
-                        View Student Profile →
-                    </a>
+                {% elif is_project_full %}
 
-                    <form
-                        class="project-application-actions"
-                        method="post"
-                        action="{% url 'review_project_application' application.id %}"
-                    >
+                    <span class="pd-status pd-status-full">
+                        Project Full
+                    </span>
+
+                {% else %}
+
+                    <form method="post"
+                          action="{% url 'apply_to_project' project.id %}">
                         {% csrf_token %}
 
-                        <button
-                            type="submit"
-                            class="application-accept-button"
-                            name="decision"
-                            value="accept"
-                        >
+                        <button type="submit"
+                                class="pd-btn pd-btn-primary">
+                            <i class="fa-solid fa-user-plus"></i>
+
+                            {% if user_application.status == "rejected" %}
+                                Reapply to Join
+                            {% else %}
+                                Apply to Join
+                            {% endif %}
+                        </button>
+                    </form>
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    <!-- Project Statistics -->
+    <div class="pd-stats">
+
+        <div class="pd-stat">
+            <i class="fa-solid fa-users"></i>
+            <strong>{{ member_count }}</strong>
+            <span>Team Members</span>
+        </div>
+
+        <div class="pd-stat">
+            <i class="fa-solid fa-user-plus"></i>
+            <strong>{{ available_spots }}</strong>
+            <span>Available Spots</span>
+        </div>
+
+        {% if is_owner %}
+            <div class="pd-stat">
+                <i class="fa-solid fa-clipboard-list"></i>
+                <strong>{{ applications|length }}</strong>
+                <span>Pending Applications</span>
+            </div>
+        {% else %}
+            <div class="pd-stat">
+                <i class="fa-solid fa-code"></i>
+                <strong>
+                    {{ skill_count }}
+                </strong>
+                <span>Skill Requirements</span>
+            </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Project Overview -->
+    <section class="pd-card">
+
+        <h2>
+            <i class="fa-solid fa-file-lines"></i>
+            Project Overview
+        </h2>
+
+        <div class="pd-description">
+            {{ project.description|linebreaksbr }}
+        </div>
+
+        <div class="pd-interests">
+            <h3>Project Interests</h3>
+
+            <div class="pd-tags">
+                {% for interest in project.interests.all %}
+                    <span class="pd-tag">
+                        {{ interest.name }}
+                    </span>
+                {% empty %}
+                    <p class="pd-muted">No interests listed.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Skill Requirements -->
+    <section class="pd-card">
+
+        <h2>
+            <i class="fa-solid fa-code"></i>
+            Skill Requirements
+        </h2>
+
+        <div class="pd-skills-grid">
+
+            <div class="pd-skill-column">
+                <h3>Core Skills</h3>
+                <p class="pd-muted">
+                    Essential skills for this project.
+                </p>
+
+                {% for skill in core_skills %}
+                    <div class="pd-skill pd-skill-core">
+                        <strong>{{ skill.skill.name }}</strong>
+                        <span>{{ skill.get_min_level_display }}</span>
+                    </div>
+                {% empty %}
+                    <p class="pd-empty">No core skills listed.</p>
+                {% endfor %}
+            </div>
+
+            <div class="pd-skill-column">
+                <h3>Supporting Skills</h3>
+                <p class="pd-muted">
+                    Helpful additional experience.
+                </p>
+
+                {% for skill in supporting_skills %}
+                    <div class="pd-skill">
+                        <strong>{{ skill.skill.name }}</strong>
+                        <span>{{ skill.get_min_level_display }}</span>
+                    </div>
+                {% empty %}
+                    <p class="pd-empty">No supporting skills listed.</p>
+                {% endfor %}
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Team Members -->
+    <section class="pd-card">
+
+        <div class="pd-section-header">
+            <h2>
+                <i class="fa-solid fa-users"></i>
+                Team Members
+            </h2>
+
+            <span class="pd-muted">
+                {{ member_count }} of {{ project.max_members }} members
+            </span>
+        </div>
+
+        <progress class="pd-capacity"
+                  value="{{ member_count }}"
+                  max="{{ project.max_members }}"
+                  aria-label="Team capacity">
+        </progress>
+
+        <div class="pd-person">
+
+            <span class="pd-avatar">
+                {{ project.creator.username|first|upper }}
+            </span>
+
+            <div class="pd-person-info">
+                <strong>
+                    {{ project.creator.get_full_name|default:project.creator.username }}
+                </strong>
+                <small>Project Owner</small>
+            </div>
+
+            <a class="pd-profile-link"
+               href="{% url 'student_public_profile' project.creator.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                View Profile
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+
+        </div>
+
+        {% for member in accepted_members %}
+
+            {% if member.applicant_id != project.creator_id %}
+                <div class="pd-person">
+
+                    <span class="pd-avatar">
+                        {{ member.applicant.username|first|upper }}
+                    </span>
+
+                    <div class="pd-person-info">
+                        <strong>
+                            {{ member.applicant.get_full_name|default:member.applicant.username }}
+                        </strong>
+                        <small>Team Member</small>
+                    </div>
+
+                    <a class="pd-profile-link"
+                       href="{% url 'student_public_profile' member.applicant.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                        View Profile
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                </div>
+            {% endif %}
+
+        {% endfor %}
+
+    </section>
+
+    <!-- Pending Applications: Owner Only -->
+    {% if is_owner %}
+
+        <section class="pd-card">
+
+            <div class="pd-section-header">
+                <h2>
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    Pending Applications
+                </h2>
+
+                <span class="pd-badge">
+                    {{ applications|length }} Pending
+                </span>
+            </div>
+
+            {% for application in applications %}
+
+                <div class="pd-application">
+
+                    <div class="pd-person">
+
+                        <span class="pd-avatar">
+                            {{ application.applicant.username|first|upper }}
+                        </span>
+
+                        <div class="pd-person-info">
+                            <strong>
+                                {{ application.applicant.get_full_name|default:application.applicant.username }}
+                            </strong>
+                            <small>@{{ application.applicant.username }}</small>
+                        </div>
+
+                        <a class="pd-profile-link"
+                           href="{% url 'student_public_profile' application.applicant.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                            View Profile
+                        </a>
+
+                    </div>
+
+                    <form class="pd-review-actions"
+                          method="post"
+                          action="{% url 'review_project_application' application.id %}">
+
+                        {% csrf_token %}
+
+                        <button class="pd-btn pd-btn-danger"
+                                type="submit"
+                                name="decision"
+                                value="reject">
+                            Reject
+                        </button>
+
+                        <button class="pd-btn pd-btn-success"
+                                type="submit"
+                                name="decision"
+                                value="accept"
+                                {% if is_project_full %}disabled{% endif %}>
+                            <i class="fa-solid fa-check"></i>
                             Accept
                         </button>
 
-                        <button
-                            type="submit"
-                            class="application-reject-button"
-                            name="decision"
-                            value="reject"
-                        >
-                            Reject
-                        </button>
                     </form>
 
                 </div>
 
             {% empty %}
-                <p>No pending applications yet.</p>
+
+                <div class="pd-empty">
+                    <i class="fa-regular fa-clipboard"></i>
+                    <strong>No pending applications</strong>
+                    <p>New applications will appear here.</p>
+                </div>
+
             {% endfor %}
-        </div>
+
+        </section>
+
     {% endif %}
 
+    <!-- Potential Teammates -->
     {% if can_view_candidates %}
-        <div class="project-detail-section">
-            <h2>Potential Teammates</h2>
-            <p>Browse students who have not applied to this project.</p>
 
-            <div class="project-detail-actions">
-                {% if sort_candidates_by_match %}
-                    <a class="apply-button"
-                    href="{% url 'project_detail' project.id %}?from={{ back_source|urlencode }}">
-                        Sort by name
-                    </a>
-                {% else %}
-                    <a class="apply-button"
-                    href="{% url 'project_detail' project.id %}?from={{ back_source|urlencode }}&amp;candidate_sort=match">
-                        Sort by match score
-                    </a>
-                {% endif %}
+        <section class="pd-card">
+
+            <div class="pd-section-header">
+                <div>
+                    <h2>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        Potential Teammates
+                    </h2>
+
+                    <p class="pd-muted">
+                        Discover students who could complement your team.
+                    </p>
+                </div>
             </div>
 
-            {% if not project.skill_requirements.exists %}
-                <p>Add core or supporting skills to this project to get more useful match scores.</p>
+            <div class="pd-sort">
+
+                <a class="{% if sort_candidates_by_match %}active{% endif %}"
+                   href="{% url 'project_detail' project.id %}?from={{ back_source|urlencode }}&amp;candidate_sort=match">
+                    Match Score
+                </a>
+
+                <a class="{% if not sort_candidates_by_match %}active{% endif %}"
+                   href="{% url 'project_detail' project.id %}?from={{ back_source|urlencode }}">
+                    Name
+                </a>
+
+            </div>
+
+            {% if not core_skills and not supporting_skills %}
+                <p class="pd-muted">
+                    Add skill requirements to get more useful match scores.
+                </p>
             {% endif %}
 
-            {% for match in candidate_matches %}
-                <div class="project-application-row">
-                    <span class="tag">
-                        {{ match.student.user.get_full_name|default:match.student.user.username }}
-                    </span>
-                    <span>
-                        Score: {{ match.score }}
-                        {% if match.eligible %}
-                            · Meets core skills
-                        {% else %}
-                            · Missing: {{ match.missing_core|join:", " }}
-                        {% endif %}
-                    </span>
-                </div>
-            {% empty %}
-                <p>No other students are available to recommend right now.</p>
-            {% endfor %}
-        </div>
+            <div class="pd-candidates">
+
+                {% for match in candidate_matches %}
+
+                    <div class="pd-candidate">
+
+                        <div class="pd-person">
+
+                            <span class="pd-avatar">
+                                {{ match.student.user.username|first|upper }}
+                            </span>
+
+                            <div class="pd-person-info">
+
+                                <a class="pd-candidate-name"
+                                   href="{% url 'student_public_profile' match.student.user.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                                    {{ match.student.user.get_full_name|default:match.student.user.username }}
+                                </a>
+
+                                {% if not core_skills and not supporting_skills %}
+                                    <small>No skill requirements set</small>
+                                {% elif not core_skills %}
+                                    <small>No core skills required</small>
+                                {% elif match.eligible %}
+                                    <small class="pd-eligible">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        Meets core skills
+                                    </small>
+                                {% else %}
+                                    <small class="pd-missing">
+                                        Missing: {{ match.missing_core|join:", " }}
+                                    </small>
+                                {% endif %}
+
+                            </div>
+
+                            <div class="pd-match-score">
+                                <strong>
+                                    {% if skill_count %}
+                                        {{ match.score }}
+                                    {% else %}
+                                        &mdash;
+                                    {% endif %}
+                                </strong>
+                                <small>Match Score</small>
+                            </div>
+
+                        </div>
+
+                        <a class="pd-profile-link"
+                           href="{% url 'student_public_profile' match.student.user.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                            View Student Profile
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="pd-empty">
+                        <i class="fa-solid fa-user-group"></i>
+                        <strong>No potential teammates available</strong>
+                        <p>Check back as more students join Team Match.</p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
     {% endif %}
 
-    <!-- Application Actions -->
-    <div class="project-detail-actions">
+    <!-- Project Management -->
+    {% if is_owner %}
 
-        {% if project.creator == request.user %}
-            <button type="button" class="apply-button" disabled>
-                Your Project
-            </button>
+        <section class="pd-card pd-management">
 
-        {% elif user_application %}
+            <h2>
+                <i class="fa-solid fa-gear"></i>
+                Project Management
+            </h2>
 
-            {% if user_application.status == "pending" %}
-                <button type="button" class="apply-button" disabled>
-                    Application Pending
-                </button>
+            <p class="pd-muted">
+                Manage your project settings and ownership.
+            </p>
 
-            {% elif user_application.status == "accepted" %}
-                <button type="button" class="apply-button" disabled>
-                    You're a Team Member
-                </button>
+            <div class="pd-delete-row">
 
-            
-        {% elif user_application.status == "rejected" %}
+                <div>
+                    <h3>Delete Project</h3>
+                    <p class="pd-muted">
+                        Permanently remove this project and its associated records.
+                    </p>
+                </div>
 
-            {% if member_count >= project.max_members %}
-                <button type="button" class="apply-button" disabled>
-                    Project Full
-                </button>
-            {% else %}
-                <form
-                    method="post"
-                    action="{% url 'apply_to_project' project.id %}"
-                >
+                <form method="post"
+                      action="{% url 'delete_project' project.id %}"
+                      onsubmit="return confirm('Are you sure you want to permanently delete this project? This cannot be undone.');">
+
                     {% csrf_token %}
 
-                    <button type="submit" class="apply-button">
-                        Reapply to Join
+                    <button class="pd-btn pd-btn-danger"
+                            type="submit">
+                        <i class="fa-solid fa-trash"></i>
+                        Delete Project
                     </button>
+
                 </form>
-            {% endif %}
 
-        {% endif %}
+            </div>
 
+        </section>
 
-        {% elif member_count >= project.max_members %}
-            <button type="button" class="apply-button" disabled>
-                Project Full
-            </button>
+    {% endif %}
 
-        {% else %}
-            <form
-                method="post"
-                action="{% url 'apply_to_project' project.id %}"
-            >
-                {% csrf_token %}
-
-                <button type="submit" class="apply-button">
-                    Apply to Join
-                </button>
-            </form>
-        {% endif %}
-
-    </div>
-
-</section>
+</div>
 
 {% if not request.user.teacherprofile %}
     {% include "matching/team_chat_widget.html" %}
