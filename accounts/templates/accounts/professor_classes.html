@@ -1,87 +1,210 @@
 
 {% extends "base.html" %}
 
+{% block title %}My Classes - Team Match{% endblock %}
+
 {% block content %}
 
-<div class="professor-dashboard">
+<div class="pf-dashboard">
 
-    <div class="professor-header">
+    <section class="pf-hero">
+
         <div>
+            <span class="pf-eyebrow">
+                <i class="fa-solid fa-book-open"></i>
+                CLASSROOM MANAGEMENT
+            </span>
+
             <h1>My Classes</h1>
-            <p>Manage your classes, enrollment codes, and student teams.</p>
+
+            <p>
+                Manage your classrooms, students,
+                enrollment codes, and project teams.
+            </p>
+
+            <a href="{% url 'create_class' %}"
+               class="pf-hero-button">
+                <i class="fa-solid fa-plus"></i>
+                Create Class
+            </a>
         </div>
 
-        <a href="{% url 'create_class' %}" class="create-class-button">
-            + Create Class
-        </a>
+        <div class="pf-hero-art">
+            <i class="fa-solid fa-book-open"></i>
+        </div>
+
+    </section>
+
+    <div class="pf-stat-grid pf-three-stats">
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon blue">
+                <i class="fa-solid fa-book-open"></i>
+            </div>
+            <span>Classrooms</span>
+            <strong>{{ class_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon purple">
+                <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <span>Enrolled Students</span>
+            <strong>{{ student_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon green">
+                <i class="fa-solid fa-people-group"></i>
+            </div>
+            <span>Classroom Teams</span>
+            <strong>{{ team_count }}</strong>
+        </div>
+
     </div>
 
-    <div class="professor-classes">
+    <div class="pf-section-heading">
+        <div>
+            <h2>Your Classrooms</h2>
+            <p>View and manage your active classrooms.</p>
+        </div>
 
-        {% for class in classes %}
+        <span class="pf-count-label">
+            {{ class_count }} classroom{{ class_count|pluralize }}
+        </span>
+    </div>
 
-            <div class="professor-class-card">
+    <div class="pf-class-grid">
 
-                <div>
-                    <h2>
-                        <a href="{{ class.get_absolute_url }}">
-                            {{ class.name }}
-                        </a>
-                    </h2>
+        {% for item in classroom_stats %}
 
-                    <p>
-                        {{ class.description|default:"View class details and student teams" }}
-                    </p>
+            <article class="pf-class-card">
 
-                    <span>
-                        {{ class.members.count }} students enrolled
-                    </span>
+                <div class="pf-class-heading">
 
-                    <div style="margin-top: 12px;">
-                        <a href="{% url 'manage_class_roster' class.id %}"
-                        class="create-class-button">
-                            Manage Roster
-                        </a>
+                    <div class="pf-class-icon">
+                        <i class="fa-solid fa-book-open"></i>
                     </div>
 
-                    <div style="margin-top: 15px;">
-                        <p style="margin-bottom: 5px;">
-                            <strong>Class Enrollment Code</strong>
+                    <div class="pf-class-info">
+
+                        <a href="{{ item.classroom.get_absolute_url }}">
+                            {{ item.classroom.name }}
+                        </a>
+
+                        <p>
+                            {{ item.classroom.description|default:"No description provided." }}
                         </p>
 
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-
-                            <code style="font-size: 18px; font-weight: bold; letter-spacing: 2px; padding: 8px 12px; background: #f0f3f8; border-radius: 6px;">
-                                {{ class.enrollment_code }}
-                            </code>
-
-                            <button
-                                type="button"
-                                onclick="navigator.clipboard.writeText('{{ class.enrollment_code|escapejs }}')"
-                                style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer;">
-                                Copy Code
-                            </button>
-
-                        </div>
-
-                        <p style="font-size: 12px; margin-top: 8px;">
-                            Share this code with students so they can join your class.
-                        </p>
                     </div>
+
+                    <a href="{{ item.classroom.get_absolute_url }}"
+                       class="pf-icon-link"
+                       aria-label="Open {{ item.classroom.name }}">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
                 </div>
 
-                <a href="{{ class.get_absolute_url }}" class="class-arrow"
-                   aria-label="View {{ class.name }}">
-                    →
-                </a>
+                <div class="pf-class-metrics">
 
-            </div>
+                    <div>
+                        <strong>{{ item.student_count }}</strong>
+                        <span>Students</span>
+                    </div>
+
+                    <div>
+                        <strong>{{ item.project_count }}</strong>
+                        <span>Projects</span>
+                    </div>
+
+                    <div>
+                        <strong>{{ item.team_count }}</strong>
+                        <span>Teams</span>
+                    </div>
+
+                </div>
+
+                <div class="pf-progress-label">
+                    <span>Team participation</span>
+                    <strong>{{ item.participation }}%</strong>
+                </div>
+
+                <progress class="pf-participation-bar"
+                          value="{{ item.participation }}"
+                          max="100"
+                          aria-label="Team participation">
+                </progress>
+
+                <p class="pf-unassigned">
+                    {{ item.unassigned_count }}
+                    student{{ item.unassigned_count|pluralize }}
+                    without a team
+                </p>
+
+                <div class="pf-enrollment-box">
+
+                    <span class="pf-enrollment-label">
+                        <i class="fa-solid fa-key"></i>
+                        CLASS ENROLLMENT CODE
+                    </span>
+
+                    <div class="pf-code-row">
+
+                        <code>{{ item.classroom.enrollment_code }}</code>
+
+                        <button type="button"
+                                class="pf-copy-button"
+                                data-code="{{ item.classroom.enrollment_code }}">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy Code</span>
+                        </button>
+
+                    </div>
+
+                    <p>
+                        Share this code with your approved students
+                        so they can join your classroom.
+                    </p>
+
+                </div>
+
+                <div class="pf-class-actions">
+
+                    <a href="{{ item.classroom.get_absolute_url }}"
+                       class="pf-primary-button">
+                        <i class="fa-solid fa-door-open"></i>
+                        Open Classroom
+                    </a>
+
+                    <a href="{% url 'manage_class_roster' item.classroom.id %}"
+                       class="pf-secondary-button">
+                        <i class="fa-solid fa-users"></i>
+                        Manage Roster
+                    </a>
+
+                </div>
+
+            </article>
 
         {% empty %}
 
-            <div class="professor-empty">
-                <h2>No classes yet</h2>
-                <p>Create your first class to get started.</p>
+            <div class="pf-panel pf-empty pf-full-width">
+
+                <i class="fa-solid fa-book-open"></i>
+
+                <h3>No classrooms yet</h3>
+
+                <p>
+                    Create your first classroom and start
+                    connecting your students.
+                </p>
+
+                <a href="{% url 'create_class' %}"
+                   class="create-class-button">
+                    Create Your First Class
+                </a>
+
             </div>
 
         {% endfor %}
@@ -89,5 +212,40 @@
     </div>
 
 </div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+document.querySelectorAll(".pf-copy-button").forEach(function(button) {
+
+    button.addEventListener("click", async function() {
+
+        const label = button.querySelector("span");
+
+        try {
+            await navigator.clipboard.writeText(button.dataset.code);
+
+            label.textContent = "Copied!";
+            button.classList.add("copied");
+
+            setTimeout(function() {
+                label.textContent = "Copy Code";
+                button.classList.remove("copied");
+            }, 1800);
+
+        } catch (error) {
+            label.textContent = "Copy failed";
+
+            setTimeout(function() {
+                label.textContent = "Copy Code";
+            }, 1800);
+        }
+
+    });
+
+});
+</script>
 
 {% endblock %}

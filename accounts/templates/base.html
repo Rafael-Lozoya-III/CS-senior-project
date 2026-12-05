@@ -110,7 +110,12 @@
 
         <a href="{% url 'profile' %}" class="navbar-user-profile">
             <i class="fa-solid fa-circle-user"></i>
-            {{ request.user.username }}
+
+            {% if request.user.teacherprofile %}
+                {{ request.user.get_full_name|default:request.user.username }}
+            {% else %}
+                {{ request.user.username }}
+            {% endif %}
         </a>
 
         <form method="post" action="{% url 'logout' %}" class="tm-topbar-logout">

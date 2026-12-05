@@ -4,49 +4,203 @@
 {% block title %}Create Class - Team Match{% endblock %}
 
 {% block content %}
-<a href="{% url 'professor_classes' %}" class="back-link">
-    ← Back to My Classes
-</a>
 
-<h1 class="page-title">Create Class</h1>
-<p class="page-subtitle">
-    Add a class for your students and teams.
-</p>
+<div class="pf-dashboard">
 
-<div class="form-card">
-    <form method="post" class="profile-form">
-        {% csrf_token %}
+    <a href="{% url 'professor_classes' %}"
+       class="pf-back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to My Classes
+    </a>
 
-        {% if form.non_field_errors %}
-            <div class="form-errors">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
+    <section class="pf-hero">
 
-        {% for field in form %}
-            <div class="form-group">
-                <label for="{{ field.id_for_label }}">
-                    {{ field.label }}
-                </label>
+        <div>
+            <span class="pf-eyebrow">
+                <i class="fa-solid fa-graduation-cap"></i>
+                CLASSROOM SETUP
+            </span>
 
-                {{ field }}
+            <h1>Create a Classroom</h1>
 
-                {% for error in field.errors %}
-                    <p class="field-error">{{ error }}</p>
-                {% endfor %}
-            </div>
-        {% endfor %}
-
-        <div class="form-actions">
-            <a href="{% url 'professor_classes' %}"
-               class="cancel-button">
-                Cancel
-            </a>
-
-            <button type="submit" class="save-button">
-                Create Class
-            </button>
+            <p>
+                Give your students a space to connect,
+                collaborate, and build projects together.
+            </p>
         </div>
-    </form>
+
+        <div class="pf-hero-art">
+            <i class="fa-solid fa-folder-plus"></i>
+        </div>
+
+    </section>
+
+    <div class="pf-dashboard-grid">
+
+        <section class="pf-panel">
+
+            <div class="pf-panel-header">
+                <div>
+                    <h2>Classroom Information</h2>
+                    <p>Enter the details for your new classroom.</p>
+                </div>
+            </div>
+
+            <form method="post" class="pf-create-form">
+
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+
+                    <div class="pf-form-group">
+
+                        <label for="{{ field.id_for_label }}">
+
+                            {% if field.name == "name" %}
+                                Class Name
+                            {% else %}
+                                {{ field.label }}
+                            {% endif %}
+
+                            {% if field.field.required %}
+                                <span class="pf-required">*</span>
+                            {% endif %}
+
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <p class="pf-field-help">
+                                {{ field.help_text }}
+                            </p>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <p class="field-error">
+                                {{ error }}
+                            </p>
+                        {% endfor %}
+
+                    </div>
+
+                {% endfor %}
+
+                <div class="pf-form-actions">
+
+                    <a href="{% url 'professor_classes' %}"
+                       class="pf-secondary-button">
+                        Cancel
+                    </a>
+
+                    <button type="submit"
+                            class="pf-primary-button">
+                        <i class="fa-solid fa-plus"></i>
+                        Create Class
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <aside class="pf-panel">
+
+            <h2>What happens next?</h2>
+
+            <p class="pf-muted">
+                Here's how your classroom will work.
+            </p>
+
+            <div class="pf-setup-steps">
+
+                <div class="pf-setup-step">
+
+                    <div class="pf-stat-icon blue">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+
+                    <div>
+                        <h3>Get an enrollment code</h3>
+                        <p>
+                            Your classroom receives a unique
+                            enrollment code to share with students.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="pf-setup-step">
+
+                    <div class="pf-stat-icon purple">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+
+                    <div>
+                        <h3>Manage your roster</h3>
+                        <p>
+                            Add approved student email addresses
+                            to control classroom enrollment.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="pf-setup-step">
+
+                    <div class="pf-stat-icon cyan">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+
+                    <div>
+                        <h3>Encourage collaboration</h3>
+                        <p>
+                            Students can create classroom projects,
+                            find teammates, and work together.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="pf-setup-step">
+
+                    <div class="pf-stat-icon green">
+                        <i class="fa-solid fa-chart-simple"></i>
+                    </div>
+
+                    <div>
+                        <h3>Monitor participation</h3>
+                        <p>
+                            Use your dashboard to see how many
+                            students have joined classroom teams.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="pf-setup-tip">
+                <i class="fa-solid fa-lightbulb"></i>
+
+                <p>
+                    <strong>Quick tip</strong><br>
+                    Include the course number and section in your
+                    classroom name to help students identify it.
+                </p>
+            </div>
+
+        </aside>
+
+    </div>
+
 </div>
+
 {% endblock %}

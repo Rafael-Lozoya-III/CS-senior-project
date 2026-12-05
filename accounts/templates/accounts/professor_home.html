@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Professor Dashboard - Team Match{% endblock %}
+
+{% block content %}
+
+<div class="pf-dashboard">
+
+    <section class="pf-hero">
+        <div>
+            <span class="pf-eyebrow">
+                <i class="fa-solid fa-graduation-cap"></i>
+                PROFESSOR DASHBOARD
+            </span>
+
+            <h1>
+                Welcome back,
+                {{ request.user.get_full_name|default:request.user.username }}!
+            </h1>
+
+            <p>
+                Manage your classrooms, monitor student collaboration,
+                and help your students build successful teams.
+            </p>
+
+            <a href="{% url 'create_class' %}"
+               class="pf-hero-button">
+                <i class="fa-solid fa-plus"></i>
+                Create a Class
+            </a>
+        </div>
+
+        <div class="pf-hero-art">
+            <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+    </section>
+
+    <div class="pf-stat-grid">
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon blue">
+                <i class="fa-solid fa-book-open"></i>
+            </div>
+            <span>My Classrooms</span>
+            <strong>{{ class_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon purple">
+                <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <span>Enrolled Students</span>
+            <strong>{{ student_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon cyan">
+                <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <span>Student Projects</span>
+            <strong>{{ project_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon green">
+                <i class="fa-solid fa-people-group"></i>
+            </div>
+            <span>Classroom Teams</span>
+            <strong>{{ team_count }}</strong>
+        </div>
+
+    </div>
+
+    <div class="pf-dashboard-grid">
+
+        <section class="pf-panel">
+
+            <div class="pf-panel-header">
+                <div>
+                    <h2>My Classrooms</h2>
+                    <p>Keep up with your students and projects.</p>
+                </div>
+
+                <a href="{% url 'professor_classes' %}">
+                    View All
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            {% for item in classroom_stats %}
+
+                <div class="pf-class-row">
+
+                    <div class="pf-class-heading">
+
+                        <div class="pf-class-icon">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+
+                        <div class="pf-class-info">
+                            <a href="{{ item.classroom.get_absolute_url }}">
+                                {{ item.classroom.name }}
+                            </a>
+
+                            <p>
+                                {{ item.student_count }} student{{ item.student_count|pluralize }}
+                                &middot;
+                                {{ item.project_count }} project{{ item.project_count|pluralize }}
+                                &middot;
+                                {{ item.team_count }} team{{ item.team_count|pluralize }}
+                            </p>
+                        </div>
+
+                        <a class="pf-icon-link"
+                           href="{{ item.classroom.get_absolute_url }}"
+                           aria-label="Open {{ item.classroom.name }}">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </a>
+
+                    </div>
+
+                    <div class="pf-progress-label">
+                        <span>Team participation</span>
+                        <strong>{{ item.participation }}%</strong>
+                    </div>
+
+                    <progress class="pf-participation-bar"
+                            value="{{ item.participation }}"
+                            max="100"
+                            aria-label="Team participation">
+                    </progress>
+
+                    <div class="pf-class-footer">
+                        <span>
+                            {{ item.unassigned_count }} student{{ item.unassigned_count|pluralize }} without a team
+                        </span>
+
+                        <a href="{% url 'manage_class_roster' item.classroom.id %}">
+                            Manage Roster
+                        </a>
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="pf-empty">
+                    <i class="fa-solid fa-book-open"></i>
+                    <h3>No classrooms yet</h3>
+                    <p>Create your first classroom to get started.</p>
+                    <a href="{% url 'create_class' %}"
+                       class="create-class-button">
+                        Create Class
+                    </a>
+                </div>
+
+            {% endfor %}
+
+        </section>
+
+        <div class="pf-sidebar">
+
+            <section class="pf-panel">
+
+                <h2>Student Collaboration</h2>
+
+                <p class="pf-muted">
+                    Team participation across your classrooms.
+                </p>
+
+                <div class="pf-ring"
+                     style="--participation: {{ overall_participation }}%;">
+
+                    <div class="pf-ring-inner">
+                        <strong>{{ overall_participation }}%</strong>
+                        <span>Participation</span>
+                    </div>
+
+                </div>
+
+                <div class="pf-legend">
+                    <span>
+                        <i class="fa-solid fa-circle pf-green"></i>
+                        Enrollments with a team
+                    </span>
+                </div>
+
+                <div class="pf-legend">
+                    <span>
+                        <i class="fa-solid fa-circle pf-gray"></i>
+                        Enrollments without a team
+                    </span>
+                </div>
+
+            </section>
+
+            <section class="pf-panel">
+
+                <h2>Quick Actions</h2>
+
+                <div class="pf-quick-actions">
+
+                    <a href="{% url 'create_class' %}">
+                        <i class="fa-solid fa-plus"></i>
+                        Create a Classroom
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                    <a href="{% url 'professor_classes' %}">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                        Manage Classrooms
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                    <a href="{% url 'notification_list' %}">
+                        <i class="fa-solid fa-bell"></i>
+                        View Notifications
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                    <a href="{% url 'profile' %}">
+                        <i class="fa-solid fa-user"></i>
+                        My Profile
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

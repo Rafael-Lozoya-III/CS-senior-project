@@ -211,3 +211,891 @@
     }
 
 }
+
+
+/* =========================================
+   Professor Dashboard Redesign
+========================================= */
+
+.pf-dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 0 40px;
+}
+
+.pf-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 36px;
+    margin-bottom: 24px;
+    border-radius: 20px;
+    overflow: hidden;
+    color: white;
+    background: linear-gradient(
+        125deg,
+        #1e3a8a,
+        #2563eb 65%,
+        #60a5fa
+    );
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16);
+}
+
+.pf-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #dbeafe;
+}
+
+.pf-hero h1 {
+    font-size: 32px;
+    color: white;
+    margin: 14px 0 10px;
+    line-height: 1.2;
+}
+
+.pf-hero p {
+    color: #dbeafe;
+    max-width: 560px;
+    line-height: 1.7;
+    margin: 0 0 22px;
+}
+
+.pf-hero-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: white;
+    color: #1d4ed8;
+    padding: 12px 18px;
+    border-radius: 9px;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.pf-hero-button:hover {
+    background: #eff6ff;
+}
+
+.pf-hero-art {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 145px;
+    height: 145px;
+    border-radius: 30px;
+    border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.12);
+    transform: rotate(-8deg);
+    margin-right: 20px;
+}
+
+.pf-hero-art i {
+    font-size: 65px;
+    color: #fff;
+    transform: rotate(8deg);
+}
+
+.pf-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.pf-stat {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(15,23,42,.035);
+}
+
+.pf-stat-icon {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    font-size: 18px;
+    margin-bottom: 16px;
+}
+
+.pf-stat-icon.blue {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.pf-stat-icon.purple {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+.pf-stat-icon.cyan {
+    background: #cffafe;
+    color: #0891b2;
+}
+
+.pf-stat-icon.green {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.pf-stat > span {
+    display: block;
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+.pf-stat > strong {
+    display: block;
+    font-size: 30px;
+    color: #0f172a;
+}
+
+.pf-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.pf-panel {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    min-width: 0;
+    box-shadow: 0 4px 12px rgba(15,23,42,.035);
+}
+
+.pf-panel h2 {
+    font-size: 18px;
+    color: #0f172a;
+    margin: 0 0 8px;
+}
+
+.pf-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.pf-panel-header p,
+.pf-muted {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.pf-panel-header > a {
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563eb;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.pf-class-row {
+    padding: 18px 0;
+    border-top: 1px solid #e2e8f0;
+}
+
+.pf-class-row:last-child {
+    padding-bottom: 0;
+}
+
+.pf-class-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.pf-class-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.pf-class-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.pf-class-info > a {
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.pf-class-info > a:hover {
+    color: #2563eb;
+}
+
+.pf-class-info p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.pf-icon-link {
+    color: #94a3b8;
+    padding: 8px;
+}
+
+.pf-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.pf-progress-label strong {
+    color: #2563eb;
+}
+
+.pf-progress-track {
+    height: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+
+.pf-progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: #2563eb;
+}
+
+.pf-class-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.pf-class-footer a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.pf-sidebar {
+    display: grid;
+    gap: 20px;
+}
+
+.pf-ring {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    margin: 24px auto;
+    display: grid;
+    place-items: center;
+    background: conic-gradient(
+        #22c55e 0 var(--participation),
+        #e2e8f0 var(--participation) 100%
+    );
+}
+
+.pf-ring-inner {
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.pf-ring-inner strong {
+    font-size: 30px;
+    color: #0f172a;
+}
+
+.pf-ring-inner span {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.pf-legend {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 12px;
+}
+
+.pf-legend i {
+    font-size: 9px;
+    margin-right: 6px;
+}
+
+.pf-green {
+    color: #22c55e;
+}
+
+.pf-gray {
+    color: #cbd5e1;
+}
+
+.pf-quick-actions {
+    display: grid;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+.pf-quick-actions a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pf-quick-actions a:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #2563eb;
+}
+
+.pf-quick-actions a i:first-child {
+    width: 16px;
+    text-align: center;
+    color: #2563eb;
+}
+
+.pf-quick-actions a i:last-child {
+    margin-left: auto;
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+.pf-account-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.pf-account-field:last-child {
+    border-bottom: none;
+}
+
+.pf-account-field span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.pf-account-field strong {
+    font-size: 14px;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+}
+
+.pf-empty {
+    text-align: center;
+    padding: 30px 15px;
+}
+
+.pf-empty > i {
+    color: #93c5fd;
+    font-size: 32px;
+}
+
+.pf-empty h3 {
+    color: #0f172a;
+}
+
+.pf-empty p {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 850px) {
+    .pf-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pf-dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 550px) {
+    .pf-hero {
+        padding: 24px;
+    }
+
+    .pf-hero h1 {
+        font-size: 25px;
+    }
+
+    .pf-hero-art {
+        display: none;
+    }
+
+    .pf-stat {
+        padding: 16px;
+    }
+
+    .pf-panel {
+        padding: 18px;
+    }
+
+    .pf-class-footer {
+        flex-wrap: wrap;
+    }
+}
+
+.pf-participation-bar {
+    display: block;
+    width: 100%;
+    height: 8px;
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+
+.pf-participation-bar::-webkit-progress-bar {
+    background: #e2e8f0;
+    border-radius: 10px;
+}
+
+.pf-participation-bar::-webkit-progress-value {
+    background: #2563eb;
+    border-radius: 10px;
+}
+
+.pf-participation-bar::-moz-progress-bar {
+    background: #2563eb;
+    border-radius: 10px;
+}
+
+
+/* =========================================
+   Professor Classroom Management
+========================================= */
+
+.pf-stat-grid.pf-three-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pf-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 30px 0 18px;
+}
+
+.pf-section-heading h2 {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 22px;
+}
+
+.pf-section-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.pf-count-label {
+    padding: 8px 12px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.pf-class-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.pf-class-card {
+    min-width: 0;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .035);
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.pf-class-card:hover {
+    border-color: #bfdbfe;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+}
+
+.pf-class-card .pf-class-heading {
+    margin-bottom: 22px;
+}
+
+.pf-class-card .pf-class-info > a {
+    font-size: 18px;
+}
+
+.pf-class-card .pf-class-info p {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pf-class-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.pf-class-metrics > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 14px 8px;
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    border-radius: 10px;
+}
+
+.pf-class-metrics strong {
+    font-size: 23px;
+    color: #0f172a;
+}
+
+.pf-class-metrics span {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.pf-unassigned {
+    color: #64748b;
+    font-size: 11px;
+    margin: 10px 0 20px;
+}
+
+.pf-enrollment-box {
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    margin-bottom: 20px;
+}
+
+.pf-enrollment-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    color: #64748b;
+}
+
+.pf-code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.pf-code-row code {
+    color: #1e3a8a;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    overflow-wrap: anywhere;
+}
+
+.pf-copy-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pf-copy-button:hover {
+    color: #2563eb;
+    border-color: #93c5fd;
+}
+
+.pf-copy-button.copied {
+    color: #15803d;
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+
+.pf-enrollment-box p {
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.6;
+    margin: 12px 0 0;
+}
+
+.pf-class-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.pf-primary-button,
+.pf-secondary-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+}
+
+.pf-primary-button {
+    background: #2563eb;
+    border: 1px solid #2563eb;
+    color: white;
+}
+
+.pf-primary-button:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: white;
+}
+
+.pf-secondary-button {
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+}
+
+.pf-secondary-button:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #2563eb;
+}
+
+.pf-full-width {
+    grid-column: 1 / -1;
+}
+
+/* =========================================
+   Professor Create Classroom Form
+========================================= */
+
+.pf-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: #475569;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pf-back-link:hover {
+    color: #2563eb;
+}
+
+.pf-create-form {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 22px;
+}
+
+.pf-form-group {
+    margin-bottom: 24px;
+}
+
+.pf-form-group label {
+    display: block;
+    margin-bottom: 9px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pf-required {
+    color: #dc2626;
+}
+
+.pf-form-group input,
+.pf-form-group textarea,
+.pf-form-group select {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 13px 14px;
+    background: white;
+    color: #0f172a;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.pf-form-group textarea {
+    min-height: 160px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+.pf-form-group input:focus,
+.pf-form-group textarea:focus,
+.pf-form-group select:focus {
+    outline: none;
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+}
+
+.pf-field-help {
+    font-size: 12px;
+    color: #64748b;
+    margin: 8px 0 0;
+}
+
+.pf-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.pf-setup-steps {
+    display: grid;
+    gap: 22px;
+    margin: 24px 0;
+}
+
+.pf-setup-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+}
+
+.pf-setup-step .pf-stat-icon {
+    flex-shrink: 0;
+    margin-bottom: 0;
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+}
+
+.pf-setup-step h3 {
+    font-size: 13px;
+    color: #0f172a;
+    margin: 2px 0 6px;
+}
+
+.pf-setup-step p {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #64748b;
+    margin: 0;
+}
+
+.pf-setup-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    border-radius: 10px;
+    color: #1e40af;
+}
+
+.pf-setup-tip > i {
+    margin-top: 3px;
+}
+
+.pf-setup-tip p {
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+@media (max-width: 850px) {
+    .pf-class-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 550px) {
+    .pf-stat-grid.pf-three-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-class-card {
+        padding: 18px;
+    }
+
+    .pf-section-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .pf-class-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .pf-form-actions > * {
+        flex: 1;
+    }
+}

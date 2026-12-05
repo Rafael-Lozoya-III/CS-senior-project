@@ -3,6 +3,8 @@
 
 {% block title %}{{ class_group.name }} - Team Match{% endblock %}
 
+{% block professor_back_link %}{% endblock %}
+
 {% block content %}
 
 <div class="classroom-page">
@@ -187,7 +189,7 @@
 
             {% empty %}
 
-                <div class="classroom-empty-state">
+                <div class="classroom-empty-state classroom-empty-full">
                     <span class="classroom-empty-icon">
                         <i class="fa-solid fa-folder-open"></i>
                     </span>

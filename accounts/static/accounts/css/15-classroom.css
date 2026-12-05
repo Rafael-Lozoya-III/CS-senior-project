@@ -740,3 +740,11 @@
         width: 100%;
     }
 }
+
+/* Full-width classroom project empty state */
+
+.classroom-empty-full {
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+}

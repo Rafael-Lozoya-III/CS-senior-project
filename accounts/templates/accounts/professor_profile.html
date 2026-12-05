@@ -1,0 +1,148 @@
+
+{% extends "base.html" %}
+
+{% block title %}Professor Profile - Team Match{% endblock %}
+
+{% block content %}
+
+<div class="pf-dashboard">
+
+    <section class="pf-hero">
+
+        <div>
+            <span class="pf-eyebrow">
+                <i class="fa-solid fa-chalkboard-user"></i>
+                PROFESSOR PROFILE
+            </span>
+
+            <h1>
+                {{ request.user.get_full_name|default:request.user.username }}
+            </h1>
+
+            <p>{{ request.user.email }}</p>
+
+            <a href="{% url 'home' %}"
+               class="pf-hero-button">
+                <i class="fa-solid fa-house"></i>
+                Back to Dashboard
+            </a>
+        </div>
+
+        <div class="pf-hero-art">
+            <i class="fa-solid fa-circle-user"></i>
+        </div>
+
+    </section>
+
+    <div class="pf-stat-grid">
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon blue">
+                <i class="fa-solid fa-book-open"></i>
+            </div>
+            <span>Classrooms</span>
+            <strong>{{ class_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon purple">
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <span>Students</span>
+            <strong>{{ student_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon cyan">
+                <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <span>Projects</span>
+            <strong>{{ project_count }}</strong>
+        </div>
+
+        <div class="pf-stat">
+            <div class="pf-stat-icon green">
+                <i class="fa-solid fa-people-group"></i>
+            </div>
+            <span>Teams</span>
+            <strong>{{ team_count }}</strong>
+        </div>
+
+    </div>
+
+    <div class="pf-dashboard-grid">
+
+        <section class="pf-panel">
+
+            <div class="pf-panel-header">
+                <div>
+                    <h2>My Classrooms</h2>
+                    <p>Classrooms you currently manage.</p>
+                </div>
+
+                <a href="{% url 'professor_classes' %}">
+                    View All
+                </a>
+            </div>
+
+            {% for item in classroom_stats %}
+
+                <div class="pf-class-row">
+                    <div class="pf-class-heading">
+
+                        <div class="pf-class-icon">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+
+                        <div class="pf-class-info">
+                            <a href="{{ item.classroom.get_absolute_url }}">
+                                {{ item.classroom.name }}
+                            </a>
+
+                            <p>
+                                {{ item.student_count }} student{{ item.student_count|pluralize }}
+                                &middot;
+                                {{ item.project_count }} project{{ item.project_count|pluralize }}
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+            {% empty %}
+                <p class="pf-muted">No classrooms created yet.</p>
+            {% endfor %}
+
+        </section>
+
+        <section class="pf-panel">
+
+            <h2>Account Information</h2>
+
+            <div class="pf-account-field">
+                <span>Username</span>
+                <strong>{{ request.user.username }}</strong>
+            </div>
+
+            <div class="pf-account-field">
+                <span>Email Address</span>
+                <strong>{{ request.user.email|default:"Not provided" }}</strong>
+            </div>
+
+            <div class="pf-account-field">
+                <span>Account Type</span>
+                <strong>Professor</strong>
+            </div>
+
+            <div class="pf-account-field">
+                <span>Member Since</span>
+                <strong>{{ request.user.date_joined|date:"F Y" }}</strong>
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+{% endblock %}

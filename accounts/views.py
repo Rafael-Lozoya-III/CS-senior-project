@@ -44,12 +44,111 @@ from .models import (
     ProjectProgressUpdate,
 )
 
+def get_professor_dashboard_context(user):
+    classes = list(
+        Class.objects.filter(
+            teacher=user
+        ).order_by("name")
+    )
+
+    classroom_stats = []
+    all_student_ids = set()
+    all_team_student_ids = set()
+
+    total_projects = 0
+    total_teams = 0
+    total_enrollments = 0
+    total_team_enrollments = 0
+
+    for classroom in classes:
+        student_ids = set(
+            classroom.members.values_list("pk", flat=True)
+        )
+
+        teams = list(
+            Team.objects.filter(class_group=classroom)
+        )
+
+        project_count = Project.objects.filter(
+            class_group=classroom
+        ).count()
+
+        team_student_ids = set()
+
+        for team in teams:
+            team_student_ids.update(
+                team.members.values_list("pk", flat=True)
+            )
+
+        # Only count students currently enrolled.
+        team_student_ids &= student_ids
+
+        student_count = len(student_ids)
+        assigned_count = len(team_student_ids)
+
+        participation = (
+            round(assigned_count / student_count * 100)
+            if student_count else 0
+        )
+
+        classroom_stats.append({
+            "classroom": classroom,
+            "student_count": student_count,
+            "project_count": project_count,
+            "team_count": len(teams),
+            "assigned_count": assigned_count,
+            "unassigned_count": student_count - assigned_count,
+            "participation": participation,
+        })
+
+        all_student_ids.update(student_ids)
+        all_team_student_ids.update(team_student_ids)
+
+        total_projects += project_count
+        total_teams += len(teams)
+        total_enrollments += student_count
+        total_team_enrollments += assigned_count
+
+    return {
+        "classes": classes,
+        "classroom_stats": classroom_stats,
+        "class_count": len(classes),
+        "student_count": len(all_student_ids),
+        "project_count": total_projects,
+        "team_count": total_teams,
+        "assigned_student_count": len(all_team_student_ids),
+        "unassigned_student_count": len(
+            all_student_ids - all_team_student_ids
+        ),
+        "overall_participation": (
+            round(
+                total_team_enrollments / total_enrollments * 100
+            )
+            if total_enrollments else 0
+        ),
+    }
+
 @login_required
 def profile(request):
-    if not StudentProfile.objects.filter(user=request.user).exists():
+    if hasattr(request.user, "teacherprofile"):
+        context = get_professor_dashboard_context(
+            request.user
+        )
+
+        return render(
+            request,
+            "accounts/professor_profile.html",
+            context,
+        )
+
+    if not StudentProfile.objects.filter(
+        user=request.user
+    ).exists():
         raise PermissionDenied
 
-    student_profile = StudentProfile.objects.get(user=request.user)
+    student_profile = StudentProfile.objects.get(
+        user=request.user
+    )
 
     return render(
         request,
@@ -872,14 +971,14 @@ def professor_classes(request):
     if not hasattr(request.user, "teacherprofile"):
         raise PermissionDenied
 
-    classes = Class.objects.filter(
-        teacher=request.user
-    ).order_by("name")
+    context = get_professor_dashboard_context(
+        request.user
+    )
 
     return render(
         request,
         "accounts/professor_classes.html",
-        {"classes": classes},
+        context,
     )
 
 
@@ -1080,7 +1179,15 @@ def manage_class_roster(request, class_id):
 @login_required
 def home(request):
     if hasattr(request.user, "teacherprofile"):
-        return redirect("professor_classes")
+        context = get_professor_dashboard_context(
+            request.user
+        )
+
+        return render(
+            request,
+            "accounts/professor_home.html",
+            context,
+        )
 
     if not StudentProfile.objects.filter(user=request.user).exists():
         raise PermissionDenied
