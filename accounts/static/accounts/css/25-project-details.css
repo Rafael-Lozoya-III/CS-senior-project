@@ -675,3 +675,33 @@
     }
 
 }
+
+/* Team membership actions */
+
+.pd-member-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pd-member-actions form {
+    margin: 0;
+}
+
+.pd-remove-member {
+    padding: 7px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .pd-member-actions {
+        gap: 8px;
+    }
+
+    .pd-remove-member {
+        padding: 6px 10px;
+    }
+}

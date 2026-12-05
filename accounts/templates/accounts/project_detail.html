@@ -277,6 +277,7 @@
 
     </section>
 
+
     <!-- Team Members -->
     <section class="pd-card">
 
@@ -297,55 +298,66 @@
                   aria-label="Team capacity">
         </progress>
 
-        <div class="pd-person">
+        {% for member in current_team_members %}
 
-            <span class="pd-avatar">
-                {{ project.creator.username|first|upper }}
-            </span>
+            <div class="pd-person">
 
-            <div class="pd-person-info">
-                <strong>
-                    {{ project.creator.get_full_name|default:project.creator.username }}
-                </strong>
-                <small>Project Owner</small>
+                <span class="pd-avatar">
+                    {{ member.username|first|upper }}
+                </span>
+
+                <div class="pd-person-info">
+                    <strong>
+                        {{ member.get_full_name|default:member.username }}
+                    </strong>
+
+                    {% if member.pk == project.creator_id %}
+                        <small>Project Owner</small>
+                    {% else %}
+                        <small>Team Member</small>
+                    {% endif %}
+                </div>
+
+            <div class="pd-member-actions">
+
+                <a class="pd-profile-link"
+                href="{% url 'student_public_profile' member.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
+                    View Profile
+                    <i class="fa-solid fa-chevron-right"></i>
+                </a>
+
+                {% if is_owner and can_access_chat and member.pk != project.creator_id %}
+
+                    <form method="post"
+                        action="{% url 'remove_project_member' project.id member.username %}"
+                        onsubmit="return confirm('Are you sure you want to remove this teammate?');">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="pd-btn pd-btn-danger pd-remove-member">
+                            <i class="fa-solid fa-user-minus"></i>
+                            Remove
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
             </div>
 
-            <a class="pd-profile-link"
-               href="{% url 'student_public_profile' project.creator.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
-                View Profile
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
+            </div>
 
-        </div>
+        {% empty %}
 
-        {% for member in accepted_members %}
-
-            {% if member.applicant_id != project.creator_id %}
-                <div class="pd-person">
-
-                    <span class="pd-avatar">
-                        {{ member.applicant.username|first|upper }}
-                    </span>
-
-                    <div class="pd-person-info">
-                        <strong>
-                            {{ member.applicant.get_full_name|default:member.applicant.username }}
-                        </strong>
-                        <small>Team Member</small>
-                    </div>
-
-                    <a class="pd-profile-link"
-                       href="{% url 'student_public_profile' member.applicant.username %}?from=project&amp;project_id={{ project.id }}&amp;project_from={{ back_source|urlencode }}">
-                        View Profile
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </a>
-
-                </div>
-            {% endif %}
+            <p class="pd-muted">
+                There are no active team members.
+            </p>
 
         {% endfor %}
 
     </section>
+
 
     <!-- Pending Applications: Owner Only -->
     {% if is_owner %}
@@ -531,6 +543,48 @@
                     </div>
 
                 {% endfor %}
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+    {% if can_access_chat and not is_owner %}
+
+        <section class="pd-card pd-management">
+
+            <h2>
+                <i class="fa-solid fa-gear"></i>
+                Team Membership
+            </h2>
+
+            <div class="pd-delete-row">
+
+                <div>
+                    <h3>Leave Team</h3>
+
+                    <p class="pd-muted">
+                        Leave this project and its team workspace.
+                        Your previous contributions will be preserved.
+                    </p>
+                </div>
+
+                <form method="post"
+                    action="{% url 'leave_project' project.id %}"
+                    onsubmit="return confirm('Are you sure you want to leave this team?');">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="pd-btn pd-btn-danger">
+
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        Leave Team
+
+                    </button>
+
+                </form>
 
             </div>
 

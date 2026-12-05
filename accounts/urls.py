@@ -169,4 +169,16 @@ urlpatterns = [
         views.project_detail,
         name="project_detail",
     ),
+
+    path(
+        "projects/<str:project_id>/members/<str:username>/remove/",
+        views.remove_project_member,
+        name="remove_project_member",
+    ),
+
+    path(
+        "projects/<str:project_id>/leave/",
+        views.leave_project,
+        name="leave_project",
+    ),
 ]

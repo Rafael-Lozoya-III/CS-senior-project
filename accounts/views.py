@@ -5,11 +5,12 @@ import io
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.http import Http404, JsonResponse
+from litellm import project
 from matching.services import rank_candidates
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -454,6 +455,18 @@ def my_teams(request):
         "class_group",
     ).distinct().order_by("-created_at")
 
+    created_projects = [
+    project
+    for project in created_projects
+    if can_access_project_progress(request.user, project)
+]
+
+    joined_projects = [
+        project
+        for project in joined_projects
+        if can_access_project_progress(request.user, project)
+    ]
+
     return render(
         request,
         "accounts/my_teams.html",
@@ -462,6 +475,46 @@ def my_teams(request):
             "joined_projects": joined_projects,
         },
     )
+
+def get_project_member_ids(project):
+    """Return the IDs of current project team members."""
+
+    if project.class_group_id is not None:
+        if project.team_id is None:
+            return set()
+
+        if project.team.class_group_id != project.class_group_id:
+            return set()
+
+        enrolled_ids = set(
+            project.class_group.members.values_list(
+                "pk", flat=True
+            )
+        )
+
+        team_member_ids = set(
+            project.team.members.values_list(
+                "pk", flat=True
+            )
+        )
+
+        return enrolled_ids & team_member_ids
+
+    member_ids = set(
+        project.applications.filter(
+            status="accepted"
+        ).values_list("applicant_id", flat=True)
+    )
+
+    member_ids.add(project.creator_id)
+
+    return member_ids
+
+
+def get_project_member_count(project):
+    """Return the current number of project members."""
+
+    return len(get_project_member_ids(project))
 
 def can_access_project_progress(user, project):
     """Check whether a user belongs to the project team."""
@@ -572,33 +625,15 @@ def project_workspace(request, project_id):
 
     is_owner = project.creator_id == request.user.id
 
+    # Require current project membership.
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied
+
     # Classroom projects use their existing workspace.
     if project.class_group_id is not None:
-
-        if (
-            project.team_id is None
-            or not project.team.members.filter(
-                id=request.user.id
-            ).exists()
-            or not project.class_group.members.filter(
-                id=request.user.id
-            ).exists()
-        ):
-            raise PermissionDenied
-
         return redirect(
             project.team.get_absolute_url() + "?from=my_teams"
         )
-
-    # Check independent project membership.
-    is_member = ProjectApplication.objects.filter(
-        project=project,
-        applicant=request.user,
-        status="accepted",
-    ).exists()
-
-    if not is_owner and not is_member:
-        raise PermissionDenied
 
     accepted_applications = ProjectApplication.objects.filter(
         project=project,
@@ -649,8 +684,9 @@ def project_detail(request, project_id):
 
     if (
         project.class_group_id
-        and project.creator_id != request.user.id
-        and not project.class_group.members.filter(pk=request.user.pk).exists()
+        and not project.class_group.members.filter(
+            pk=request.user.pk
+        ).exists()
     ):
         raise Http404
 
@@ -675,15 +711,21 @@ def project_detail(request, project_id):
             status="pending"
         ).select_related("applicant")
 
-    accepted_members = project.applications.filter(
-        status="accepted"
-    ).select_related("applicant")
+    current_member_ids = get_project_member_ids(project)
 
-    is_project_member = accepted_members.filter(
-        applicant=request.user
-    ).exists()
-    can_view_candidates = (
-        project.creator_id == request.user.id or is_project_member
+    current_team_members = list(
+        get_user_model().objects.filter(
+            pk__in=list(current_member_ids)
+        ).order_by("username")
+    )
+
+    current_team_members.sort(
+        key=lambda member: member.pk != project.creator_id
+    )
+
+    can_view_candidates = can_access_project_progress(
+        request.user,
+        project,
     )
     can_edit_project = project.creator_id == request.user.id
 
@@ -699,18 +741,20 @@ def project_detail(request, project_id):
     sort_candidates_by_match = request.GET.get("candidate_sort") == "match"
 
     if can_view_candidates:
-        excluded_statuses = (
-            ["pending", "accepted"]
-            if project.creator_id == request.user.id
-            else ["accepted"]
-        )
+        excluded_candidate_ids = set(current_member_ids)
+        excluded_candidate_ids.add(project.creator_id)
 
-        active_applicant_ids = project.applications.filter(
-            status__in=excluded_statuses,
-        ).values_list("applicant_id", flat=True)
+        # Only the project owner can see pending applications.
+        if project.creator_id == request.user.id:
+            excluded_candidate_ids.update(
+                project.applications.filter(
+                    status="pending"
+                ).values_list("applicant_id", flat=True)
+            )
+
         candidate_profiles = StudentProfile.objects.exclude(
-            user=project.creator,
-        ).exclude(user_id__in=active_applicant_ids)
+            user_id__in=list(excluded_candidate_ids)
+        )
 
         if project.class_group_id:
             candidate_profiles = candidate_profiles.filter(
@@ -720,10 +764,7 @@ def project_detail(request, project_id):
         candidates = list(candidate_profiles.select_related("user"))
         team_members = list(
             StudentProfile.objects.filter(
-                user__in=[
-                    project.creator,
-                    *accepted_members.values_list("applicant", flat=True),
-                ]
+                user_id__in=list(current_member_ids)
             )
         )
         candidate_matches = rank_candidates(
@@ -741,7 +782,7 @@ def project_detail(request, project_id):
                 )
             )
 
-    member_count = accepted_members.count() + 1
+    member_count = len(current_member_ids)
     available_spots = max(
         project.max_members - member_count,
         0,
@@ -758,12 +799,9 @@ def project_detail(request, project_id):
             applicant=request.user
         ).first()
 
-    can_access_chat = (
-        project.creator_id == request.user.id
-        or (
-            user_application is not None
-            and user_application.status == "accepted"
-        )
+    can_access_chat = can_access_project_progress(
+        request.user,
+        project,
     )
 
     back_source = request.GET.get("from", "discover")
@@ -789,7 +827,7 @@ def project_detail(request, project_id):
             "supporting_skills": supporting_skills,
             "skill_count": len(core_skills) + len(supporting_skills),
             "applications": applications,
-            "accepted_members": accepted_members,
+            "current_team_members": current_team_members,
             "member_count": member_count,
             "user_application": user_application,
             "back_source": back_source,
@@ -860,7 +898,6 @@ def manage_class_roster(request, class_id):
 
     if request.method == "POST":
 
-
         if request.POST.get("action") == "remove_student":
             entry_id = request.POST.get("entry_id")
 
@@ -872,17 +909,37 @@ def manage_class_roster(request, class_id):
 
             removed_email = entry.email
 
-            # Find any enrolled accounts using this email.
-            enrolled_students = class_group.members.filter(
-                email__iexact=removed_email
+            # Find enrolled accounts using this email.
+            enrolled_students = list(
+                class_group.members.filter(
+                    email__iexact=removed_email
+                )
             )
 
-            # Remove those accounts from the class membership.
-            for student in enrolled_students:
-                class_group.members.remove(student)
+            with transaction.atomic():
+                for student in enrolled_students:
 
-            # Remove the email from the approved roster.
-            entry.delete()
+                    # Remove the student from all classroom teams.
+                    classroom_teams = Team.objects.filter(
+                        class_group=class_group,
+                        members=student,
+                    )
+
+                    for team in list(classroom_teams):
+                        team.members.remove(student)
+
+                    # Invalidate active project applications.
+                    ProjectApplication.objects.filter(
+                        project__class_group=class_group,
+                        applicant=student,
+                        status__in=["pending", "accepted"],
+                    ).update(status="rejected")
+
+                    # Remove classroom membership.
+                    class_group.members.remove(student)
+
+                # Remove the email from the approved roster.
+                entry.delete()
 
             messages.success(
                 request,
@@ -1235,21 +1292,8 @@ def edit_project(request, project_id):
         ).exists():
             raise PermissionDenied
 
-    # Count the creator and accepted team members.
-    member_count = (
-        project.applications.filter(
-            status="accepted"
-        ).exclude(
-            applicant_id=project.creator_id
-        ).count() + 1
-    )
-
-    # Classroom teams may also have directly assigned members.
-    if project.team_id:
-        member_count = max(
-            member_count,
-            project.team.members.count(),
-        )
+    # Count current project members.
+    member_count = get_project_member_count(project)
 
     if request.method == "POST":
         form = ProjectForm(
@@ -1337,6 +1381,31 @@ def apply_to_project(request, project_id):
         )
         return redirect("project_detail", project_id=project.id)
 
+    # Classroom projects must have an active project owner.
+    if project.class_group_id:
+        if not can_access_project_progress(
+            project.creator,
+            project,
+        ):
+            messages.error(
+                request,
+                "This classroom project is currently unavailable."
+            )
+            return redirect(
+                "project_detail",
+                project_id=project.id,
+            )
+
+    # Prevent existing team members from applying again.
+    if can_access_project_progress(request.user, project):
+        messages.info(
+            request,
+            "You are already a member of this project."
+        )
+        return redirect(
+            "project_detail",
+            project_id=project.id,
+        )
     existing_application = ProjectApplication.objects.filter(
         project=project,
         applicant=request.user,
@@ -1354,9 +1423,7 @@ def apply_to_project(request, project_id):
                     )
                     return redirect("project_detail", project_id=project.id)
 
-                member_count = (
-                    project.applications.filter(status="accepted").count() + 1
-                )
+                member_count = get_project_member_count(project)
 
                 if member_count >= project.max_members:
                     messages.error(
@@ -1390,9 +1457,7 @@ def apply_to_project(request, project_id):
         return redirect("project_detail", project_id=project.id)
 
 
-    member_count = (
-        project.applications.filter(status="accepted").count() + 1
-    )
+    member_count = get_project_member_count(project)
 
     if member_count >= project.max_members:
         messages.error(
@@ -1456,6 +1521,9 @@ def review_project_application(request, application_id):
         if project.creator_id != request.user.id:
             raise PermissionDenied
 
+        if not can_access_project_progress(request.user, project):
+            raise PermissionDenied
+
         if application.status != "pending":
             messages.error(
                 request,
@@ -1474,9 +1542,7 @@ def review_project_application(request, application_id):
                 )
                 return redirect("project_detail", project_id=project.id)
 
-            member_count = (
-                project.applications.filter(status="accepted").count() + 1
-            )
+            member_count = get_project_member_count(project)
 
             if member_count >= project.max_members:
                 messages.error(
@@ -1637,31 +1703,7 @@ def project_chat(request, project_id):
         id=project_id,
     )
 
-    # Classroom teams require current team and class membership.
-    if project.class_group_id is not None:
-        can_access_chat = (
-            project.team_id is not None
-            and project.team.members.filter(
-                id=request.user.id
-            ).exists()
-            and project.class_group.members.filter(
-                id=request.user.id
-            ).exists()
-        )
-
-    # Independent teams use project applications.
-    else:
-        is_creator = project.creator_id == request.user.id
-
-        is_accepted = ProjectApplication.objects.filter(
-            project=project,
-            applicant=request.user,
-            status="accepted",
-        ).exists()
-
-        can_access_chat = is_creator or is_accepted
-
-    if not can_access_chat:
+    if not can_access_project_progress(request.user, project):
         raise PermissionDenied(
             "You are not a member of this project's chat."
         )
@@ -1732,6 +1774,90 @@ def project_chat(request, project_id):
         },
     )
 
+def remove_project_membership(project, member):
+    """Remove a member without deleting their historical work."""
+
+    with transaction.atomic():
+
+        if project.class_group_id and project.team_id:
+            if project.team.class_group_id != project.class_group_id:
+                raise PermissionDenied
+
+            project.team.members.remove(member)
+
+        ProjectApplication.objects.filter(
+            project=project,
+            applicant=member,
+            status__in=["accepted", "pending"],
+        ).update(status="rejected")
+
+
+@login_required
+@require_POST
+def remove_project_member(request, project_id, username):
+
+    project = get_object_or_404(Project, pk=project_id)
+
+    if project.creator_id != request.user.id:
+        raise PermissionDenied
+
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied
+
+    member = get_object_or_404(
+        get_user_model(),
+        username=username,
+    )
+
+    # The project owner cannot remove themselves.
+    if member.pk == project.creator_id:
+        messages.error(
+            request,
+            "You cannot remove the project owner."
+        )
+        return redirect("project_detail", project_id=project.id)
+
+    if not can_access_project_progress(member, project):
+        messages.error(
+            request,
+            "This student is not a current team member."
+        )
+        return redirect("project_detail", project_id=project.id)
+
+    remove_project_membership(project, member)
+
+    messages.success(
+        request,
+        f"{member.username} was removed from the team."
+    )
+
+    return redirect("project_detail", project_id=project.id)
+
+
+@login_required
+@require_POST
+def leave_project(request, project_id):
+
+    project = get_object_or_404(Project, pk=project_id)
+
+    if project.creator_id == request.user.id:
+        messages.error(
+            request,
+            "The project owner cannot leave their own project."
+        )
+        return redirect("project_detail", project_id=project.id)
+
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied
+
+    remove_project_membership(project, request.user)
+
+    messages.success(
+        request,
+        f"You have left '{project.title}'."
+    )
+
+    return redirect("my_teams")
 
 
 @login_required
@@ -1747,6 +1873,12 @@ def delete_project(request, project_id):
     if project.creator_id != request.user.id:
         raise PermissionDenied(
             "Only the project creator can delete this project."
+        )
+
+    # Require current classroom and team membership.
+    if not can_access_project_progress(request.user, project):
+        raise PermissionDenied(
+            "You no longer have permission to delete this project."
         )
 
     project_title = project.title
