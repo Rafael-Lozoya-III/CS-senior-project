@@ -699,8 +699,14 @@ def project_detail(request, project_id):
     sort_candidates_by_match = request.GET.get("candidate_sort") == "match"
 
     if can_view_candidates:
+        excluded_statuses = (
+            ["pending", "accepted"]
+            if project.creator_id == request.user.id
+            else ["accepted"]
+        )
+
         active_applicant_ids = project.applications.filter(
-            status__in=["pending", "accepted"],
+            status__in=excluded_statuses,
         ).values_list("applicant_id", flat=True)
         candidate_profiles = StudentProfile.objects.exclude(
             user=project.creator,
