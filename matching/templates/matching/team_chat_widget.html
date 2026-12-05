@@ -1,3 +1,4 @@
+
 {% load static %}
 
 <div class="team-chat-widget" data-chat-url="{% url 'team_match_chat' %}">
@@ -46,7 +47,11 @@
 
         </header>
 
-        <div class="team-chat-history" role="log" aria-live="polite" aria-relevant="additions text">
+        <div class="team-chat-history"
+             role="log"
+             aria-live="polite"
+             aria-relevant="additions text">
+
             <p class="team-chat-welcome">
                 Hey there! I'm Clippy, your little Team Match buddy.
                 Need help finding teammates, starting a project,
@@ -82,20 +87,48 @@
         </div>
 
         <form class="team-chat-form">
+
             {% csrf_token %}
-            <label class="team-chat-sr-only" for="team-chat-input">Message the team assistant</label>
-            <textarea class="team-chat-input" id="team-chat-input" name="message" rows="2" maxlength="2000" required placeholder="Ask Clippy anything about Team Match..."></textarea>
+
+            <label class="team-chat-sr-only"
+                   for="team-chat-input">
+                Message the team assistant
+            </label>
+
+            <textarea
+                class="team-chat-input"
+                id="team-chat-input"
+                name="message"
+                rows="2"
+                maxlength="2000"
+                required
+                placeholder="Ask Clippy anything about Team Match..."
+            ></textarea>
+
             <div class="team-chat-form-footer">
+
                 <p class="team-chat-status" role="status"></p>
-                <button class="team-chat-submit" type="submit" aria-label="Send message">Send</button>
+
+                <button
+                    class="team-chat-submit"
+                    type="submit"
+                    aria-label="Send message"
+                >
+                    Send
+                </button>
+
             </div>
+
         </form>
+
     </section>
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
     document.querySelectorAll(".team-chat-widget").forEach(function (widget) {
+
         const launcher = widget.querySelector(".team-chat-launcher");
         const panel = widget.querySelector(".team-chat-panel");
         const closeButton = widget.querySelector(".team-chat-close");
@@ -104,36 +137,52 @@ document.addEventListener("DOMContentLoaded", function () {
         const history = widget.querySelector(".team-chat-history");
         const status = widget.querySelector(".team-chat-status");
         const submit = widget.querySelector(".team-chat-submit");
+
+        let isSending = false;
+
+        const linkLabels = {
+            "/discover/": "Open Discover",
+            "/my-teams/": "Open My Teams",
+            "/boards/": "Open My Classes",
+            "/projects/create/": "Create a Project",
+            "/messages/": "Open Messages"
+        };
+
         function addMessage(role, content) {
+
             const article = document.createElement("article");
-            article.className = "team-chat-message team-chat-message-" + role;
-            const label = document.createElement("strong");
+
+            article.className =
+                "team-chat-message team-chat-message-" + role;
+
             const text = document.createElement("p");
 
+            content = String(content ?? "");
+
             if (role === "assistant") {
-                const linkPattern = /(\/projects\/[0-9a-fA-F]{24}\/|\/discover\/|\/my-teams\/|\/boards\/|\/projects\/create\/|\/messages\/)/g;
+
+                // Only turn recognized internal routes into links.
+                const linkPattern =
+                    /(?:\[[^\]\n]+\]\()?((?<![a-zA-Z0-9/:.])\/(?:projects\/(?:[0-9a-fA-F]{24}|create)\/|discover\/|my-teams\/|boards\/|messages\/))(?![a-zA-Z0-9/_-])(?:\))?/g;
 
                 let lastIndex = 0;
 
                 for (const match of content.matchAll(linkPattern)) {
+
                     text.appendChild(
                         document.createTextNode(
                             content.slice(lastIndex, match.index)
                         )
                     );
 
+                    const path = match[1];
                     const link = document.createElement("a");
-                    link.href = match[0];
 
-                    const labels = {
-                        "/discover/": "Open Discover",
-                        "/my-teams/": "Open My Teams",
-                        "/boards/": "Open My Classes",
-                        "/projects/create/": "Create a Project",
-                        "/messages/": "Open Messages"
-                    };
+                    link.href = path;
 
-                    link.textContent = labels[match[0]] || "View Project";
+                    link.textContent =
+                        linkLabels[path] || "View Project";
+
                     link.className = "clippy-response-link";
 
                     text.appendChild(link);
@@ -142,66 +191,144 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 text.appendChild(
-                    document.createTextNode(content.slice(lastIndex))
+                    document.createTextNode(
+                        content.slice(lastIndex)
+                    )
                 );
+
             } else {
+
+                // Display user messages as plain text.
                 text.textContent = content;
+
             }
-            text.textContent = content;
-            article.append(label, text);
+
+            article.appendChild(text);
             history.appendChild(article);
+
             history.scrollTop = history.scrollHeight;
         }
 
         function openChat() {
+
             panel.hidden = false;
-            launcher.setAttribute("aria-expanded", "true");
+
+            launcher.setAttribute(
+                "aria-expanded",
+                "true"
+            );
+
             input.focus();
         }
 
         function closeChat() {
+
             panel.hidden = true;
-            launcher.setAttribute("aria-expanded", "false");
+
+            launcher.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+
             launcher.focus();
         }
 
         launcher.addEventListener("click", openChat);
+
         closeButton.addEventListener("click", closeChat);
 
+        panel.addEventListener("keydown", function (event) {
+
+            if (event.key === "Escape") {
+                closeChat();
+            }
+
+        });
+
         form.addEventListener("submit", async function (event) {
+
             event.preventDefault();
+
             const message = input.value.trim();
-            if (!message) {
+
+            if (!message || isSending) {
                 return;
             }
 
+            isSending = true;
+
             addMessage("user", message);
+
             input.value = "";
             submit.disabled = true;
+
             status.textContent = "Clippy is thinking...";
 
             try {
+
                 const response = await fetch(widget.dataset.chatUrl, {
+
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json",
-                        "X-CSRFToken": form.querySelector("[name=csrfmiddlewaretoken]").value
+                        "X-CSRFToken": form.querySelector(
+                            "[name=csrfmiddlewaretoken]"
+                        ).value
                     },
-                    body: JSON.stringify({ message: message })
+
+                    body: JSON.stringify({
+                        message: message
+                    })
+
                 });
+
                 const result = await response.json();
+
                 if (!response.ok) {
-                    throw new Error(result.error || "The assistant could not respond.");
+
+                    throw new Error(
+                        result.error ||
+                        "The assistant could not respond."
+                    );
+
                 }
+
+                if (
+                    typeof result.reply !== "string" ||
+                    !result.reply.trim()
+                ) {
+
+                    throw new Error(
+                        "Clippy returned an empty response. Please try again."
+                    );
+
+                }
+
                 addMessage("assistant", result.reply);
+
                 status.textContent = "";
+
             } catch (error) {
-                status.textContent = error.message;
+
+                status.textContent =
+                    error.message ||
+                    "Something went wrong. Please try again.";
+
             } finally {
+
+                isSending = false;
                 submit.disabled = false;
-                input.focus();
+
+                if (!panel.hidden) {
+                    input.focus();
+                }
+
             }
+
         });
+
     });
+
 });
 </script>
