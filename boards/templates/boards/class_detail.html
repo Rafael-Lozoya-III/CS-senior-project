@@ -25,12 +25,16 @@
             </div>
 
             <div class="classroom-header-info">
-                <p class="classroom-eyebrow">YOUR CLASSROOM</p>
+                <p class="classroom-eyebrow">{% if request.user == class_group.teacher %}CLASSROOM MANAGEMENT{% else %}YOUR CLASSROOM{% endif %}</p>
 
                 <h1>{{ class_group.name }}</h1>
 
                 <p class="classroom-description">
-                    {{ class_group.description|default:"Welcome to your classroom! Connect with classmates and explore your teams." }}
+                    {% if request.user == class_group.teacher %}
+                        {{ class_group.description|default:"Review your student roster, projects, and teams." }}
+                    {% else %}
+                        {{ class_group.description|default:"Welcome to your classroom! Connect with classmates and explore your teams." }}
+                    {% endif %}
                 </p>
             </div>
 
@@ -49,8 +53,15 @@
             <span class="classroom-info-badge">
                 <i class="fa-solid fa-users"></i>
                 <strong>{{ class_group.members.count }}</strong>
-                Active Students
+                {% if request.user == class_group.teacher %}Student Roster{% else %}Active Students{% endif %}
             </span>
+
+            {% if request.user == class_group.teacher and request.user.teacherprofile %}
+                <a href="{% url 'manage_class_roster' class_group.id %}" class="classroom-team-link">
+                    <i class="fa-solid fa-users-gear"></i>
+                    Manage Roster
+                </a>
+            {% endif %}
 
         </div>
 
@@ -67,8 +78,13 @@
                     <span class="classroom-students-icon">👥</span>
 
                     <span>
-                        <strong>Active Students</strong>
-                        <small>See who's currently in your classroom</small>
+                        {% if request.user == class_group.teacher %}
+                            <strong>Student Roster</strong>
+                            <small>Review students currently enrolled in this classroom</small>
+                        {% else %}
+                            <strong>Active Students</strong>
+                            <small>See who's currently in your classroom</small>
+                        {% endif %}
                     </span>
                 </span>
 
@@ -132,11 +148,16 @@
                 </span>
 
                 <div>
-                    <h2>Class Projects &mdash; Find a Team</h2>
-                    <p>
-                        Explore projects created by your classmates
-                        and find a team to collaborate with.
-                    </p>
+                    {% if request.user == class_group.teacher %}
+                        <h2>Classroom Projects</h2>
+                        <p>Monitor student projects in this classroom.</p>
+                    {% else %}
+                        <h2>Class Projects &mdash; Find a Team</h2>
+                        <p>
+                            Explore projects created by your classmates
+                            and find a team to collaborate with.
+                        </p>
+                    {% endif %}
                 </div>
             </div>
 
@@ -181,7 +202,7 @@
 
                     <a href="{% url 'project_detail' project.id %}?from=classroom"
                         class="classroom-project-button">
-                        View Project &amp; Apply
+                        {% if request.user == class_group.teacher %}View Project{% else %}View Project &amp; Apply{% endif %}
                         <i class="fa-solid fa-arrow-right"></i>
                     </a>
 
@@ -218,11 +239,16 @@
             </span>
 
             <div>
-                <h2>Class Teams</h2>
-                <p>
-                    Explore the teams in this classroom
-                    and see who's working together.
-                </p>
+                {% if request.user == class_group.teacher %}
+                    <h2>Student Teams</h2>
+                    <p>Review student team membership and see who is working together.</p>
+                {% else %}
+                    <h2>Class Teams</h2>
+                    <p>
+                        Explore the teams in this classroom
+                        and see who's working together.
+                    </p>
+                {% endif %}
             </div>
         </div>
         
@@ -358,7 +384,11 @@
                     <h3>No discussions yet</h3>
 
                     <p>
-                        Start a discussion to connect with your classmates.
+                        {% if request.user == class_group.teacher %}
+                            Start a discussion to share an update or hear from your students.
+                        {% else %}
+                            Start a discussion to connect with your classmates.
+                        {% endif %}
                     </p>
 
                 </div>
@@ -383,7 +413,7 @@
                         <i class="fa-solid fa-comments"></i>
                         New Discussion
                     </h2>
-                    <p>Start a conversation with your classmates.</p>
+                    <p>{% if request.user == class_group.teacher %}Start a conversation with your students.{% else %}Start a conversation with your classmates.{% endif %}</p>
                 </div>
 
                 <button type="button"
